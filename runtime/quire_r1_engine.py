@@ -77,6 +77,40 @@ EXT_SUBOPS: Dict[str, int] = {
 
 EXT_SUBOP_NAMES: Dict[int, str] = {v: k for k, v in EXT_SUBOPS.items()}
 
+EXT_ALIASES: Dict[str, int] = {
+    "EXT_KINETIC_E": 0x00,
+    "KINETIC_E": 0x00,
+    "EXT_COMPOUND_STEP": 0x01,
+    "COMPOUND_STEP": 0x01,
+    "EXT_CRYPTO_MIX": 0x02,
+    "CRYPTO_MIX": 0x02,
+    "Q_INIT": 0x10,
+    "Q_H": 0x11,
+    "Q_X": 0x12,
+    "Q_Y": 0x13,
+    "Q_Z": 0x14,
+    "Q_PHASE": 0x15,
+    "Q_S": 0x16,
+    "Q_T": 0x17,
+    "Q_RZ": 0x18,
+    "Q_CNOT": 0x19,
+    "Q_MEASURE": 0x1A,
+    "Q_MEASURE_ALL": 0x1B,
+    "Q_PROB": 0x1C,
+    "Q_NORM_QUIRE": 0x1D,
+    "Q_RX": 0x1E,
+    "Q_RY": 0x1F,
+}
+
+
+def register_extension_alias(name: str, subop: int) -> None:
+    """Register a symbolic assembly alias for an OP_EXT_OP sub-opcode (0x00..0x3F)."""
+    if not (0 <= subop <= 0x3F):
+        raise ValueError(f"Extension sub-opcode out of range (0..63): {subop}")
+    upper = name.strip().upper()
+    EXT_ALIASES[upper] = subop
+    EXT_SUBOP_NAMES.setdefault(subop, upper)
+
 ExtensionHandler = Callable[[int, int, int], Union[int, Tuple[int, Optional[int]]]]
 
 
@@ -538,12 +572,8 @@ def _parse_imm16(tok: str) -> int:
 
 def _parse_ext_subop(tok: str) -> int:
     t = tok.strip().upper()
-    if t in ("EXT_KINETIC_E", "KINETIC_E"):
-        return 0
-    if t in ("EXT_COMPOUND_STEP", "COMPOUND_STEP"):
-        return 1
-    if t in ("EXT_CRYPTO_MIX", "CRYPTO_MIX"):
-        return 2
+    if t in EXT_ALIASES:
+        return EXT_ALIASES[t]
     val = int(t, 16) if t.startswith("0X") else int(t, 10)
     if val < 0 or val > 63:
         raise ValueError(f"Invalid extension sub-opcode: {tok}")

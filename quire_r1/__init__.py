@@ -50,6 +50,13 @@ from runtime.quire_r1_engine import (
     posit_to_fraction,
     quire_fma,
     quire_to_fraction,
+    register_extension_alias,
+)
+from runtime.quantum_module import (
+    QUANTUM_SUBOPS,
+    QuantumExtension,
+    QuantumRegister,
+    attach_quantum_extension,
 )
 
 __version__ = "1.0.0"
@@ -100,4 +107,9 @@ __all__ = [
     "format_posit",
     "format_posit_fields",
     "eval_extension",
+    "register_extension_alias",
+    "QuantumRegister",
+    "QuantumExtension",
+    "QUANTUM_SUBOPS",
+    "attach_quantum_extension",
 ]
