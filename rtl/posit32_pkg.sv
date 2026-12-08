@@ -1,7 +1,7 @@
 // =============================================================================
 // QUIRE-R1 Core - Posit(32,2) Types, Opcodes, Quire Parameters & Arithmetic
-// Architecture 32-bit Posit(32,2) + Accumulateur Quire 512-bit + ISA Réversible
-// Compatible IEEE 1800-2012 & Icarus Verilog (-g2012)
+// 32-bit Posit(32,2) Architecture + 512-bit Quire Accumulator + Reversible ISA
+// IEEE 1800-2012 & Icarus Verilog (-g2012) Compatible
 // =============================================================================
 
 package posit32_pkg;

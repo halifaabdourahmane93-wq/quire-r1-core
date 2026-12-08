@@ -1,9 +1,9 @@
 <!DOCTYPE html>
-<html lang="fr">
+<html lang="en">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>QUIRE-R1 Core — Émulateur Posit(32,2) / Quire 512-bit / Réversible</title>
+<title>QUIRE-R1 Core — Posit(32,2) / 512-bit Quire / Reversible Emulator</title>
 <style>
   :root {
     --bg: #080c14;
@@ -607,29 +607,29 @@
   <div class="brand">
     <div class="logo-badge">QUIRE-R1</div>
     <div class="brand-title">
-      <h1>QUIRE-R1 Core — Co-Processeur Scientifique Posit(32,2) &amp; Réversible</h1>
-      <p>Accumulateur exact Quire 512-bit · Horloge inversée REV_STEP (Δ XOR) · Architecture modulaire sans dépendance</p>
+      <h1>QUIRE-R1 Core — Posit(32,2) &amp; Reversible Scientific Co-Processor</h1>
+      <p>512-bit Exact Quire Accumulator · Reverse Clock REV_STEP (Δ XOR) · Zero-Dependency Modular Architecture</p>
     </div>
   </div>
   <div class="presets-bar">
-    <span class="presets-label">Préréglages :</span>
+    <span class="presets-label">Presets:</span>
     <button class="preset-btn active" data-preset="cancellation">1. Quire vs Float32 (1e20)</button>
-    <button class="preset-btn" data-preset="rk4">2. Intégrateur RK4</button>
-    <button class="preset-btn" data-preset="extensions">3. Extensions ISA</button>
-    <button class="preset-btn" data-preset="reversible">4. Démo REV_STEP</button>
+    <button class="preset-btn" data-preset="rk4">2. RK4 Integrator</button>
+    <button class="preset-btn" data-preset="extensions">3. ISA Extensions</button>
+    <button class="preset-btn" data-preset="reversible">4. REV_STEP Demo</button>
   </div>
 </header>
 
 <section class="control-strip">
   <div class="transport">
-    <button id="btn-step" class="btn-fwd" title="Avancer de 1 cycle d'horloge">STEP ▶</button>
-    <button id="btn-run" class="btn-ok" title="Exécution continue vers l'avant">RUN ▶▶</button>
-    <button id="btn-rev-step" class="btn-rev" title="Inverser l'horloge de 1 cycle (REV_STEP)">◀ REV_STEP</button>
-    <button id="btn-rev-run" class="btn-rev" title="Rembobinage continu jusqu'au cycle 0">◀◀ REV_RUN</button>
-    <button id="btn-reset" class="btn-danger" title="Réinitialiser le processeur">RESET ↺</button>
-    <button id="btn-assemble" title="Compiler le code assembleur">ASSEMBLE ⚙</button>
+    <button id="btn-step" class="btn-fwd" title="Advance 1 clock cycle">STEP ▶</button>
+    <button id="btn-run" class="btn-ok" title="Continuous forward execution">RUN ▶▶</button>
+    <button id="btn-rev-step" class="btn-rev" title="Reverse clock by 1 cycle (REV_STEP)">◀ REV_STEP</button>
+    <button id="btn-rev-run" class="btn-rev" title="Continuous rewind back to cycle 0">◀◀ REV_RUN</button>
+    <button id="btn-reset" class="btn-danger" title="Reset processor state">RESET ↺</button>
+    <button id="btn-assemble" title="Assemble source program">ASSEMBLE ⚙</button>
     <label class="speed-ctl">
-      Vitesse
+      Speed
       <input id="speed-range" type="range" min="30" max="600" step="10" value="160">
       <span id="speed-val">160ms</span>
     </label>
@@ -655,7 +655,7 @@
   <!-- COLUMN 1: ASSEMBLY EDITOR & INSTRUCTION STREAM -->
   <section class="panel">
     <div class="panel-head">
-      <h2>Éditeur Assembleur &amp; Pipeline PC</h2>
+      <h2>Assembly Editor &amp; PC Pipeline</h2>
       <span class="panel-sub" id="prog-count">0 instructions</span>
     </div>
     <div class="panel-body">
@@ -667,7 +667,7 @@
       <div class="pc-list" id="pc-list"></div>
 
       <div class="isa-cheat">
-        <strong>ISA QUIRE-R1 :</strong>
+        <strong>QUIRE-R1 ISA:</strong>
         <code>LOAD_P Rd, val</code> · <code>LUI_P Rd, imm16</code> · <code>ORI_P Rd, imm16</code> ·
         <code>ADD_P</code> / <code>SUB_P</code> / <code>MUL_P Rd, Rs1, Rs2</code> · <code>NEG_P Rd, Rs1</code> ·
         <code>FMA_QUIRE Rs1, Rs2</code> · <code>CLR_QUIRE</code> · <code>EXTRACT_QUIRE Rd</code> ·
@@ -681,7 +681,7 @@
   <!-- COLUMN 2: 16x POSIT(32,2) REGISTERS & DIAGNOSTIC COMPARISON -->
   <section class="panel">
     <div class="panel-head">
-      <h2>Banc de Registres Posit(32,2)</h2>
+      <h2>Posit(32,2) Register File</h2>
       <span class="panel-sub">R0–R15 (32-bit · es=2)</span>
     </div>
     <div class="panel-body">
@@ -690,22 +690,22 @@
           <tr>
             <th>Reg</th>
             <th>Hex</th>
-            <th>Champs [S|Reg|es|Frac]</th>
-            <th style="text-align:right">Valeur Décimale</th>
+            <th>Fields [S|Reg|es|Frac]</th>
+            <th style="text-align:right">Decimal Value</th>
           </tr>
         </thead>
         <tbody id="reg-tbody"></tbody>
       </table>
 
       <div class="compare-box">
-        <div class="compare-title">Banc Comparatif : IEEE 754 Float32 vs QUIRE-R1</div>
+        <div class="compare-title">Benchmark: IEEE 754 Float32 vs QUIRE-R1</div>
         <div class="compare-grid">
           <div class="cmp-card bad">
-            <div class="cmp-lbl">Float32 : (1e20 + 1 + 1e-20) - 1e20 - 1</div>
-            <div class="cmp-val" id="cmp-f32" style="color:var(--rose)">Calcul...</div>
+            <div class="cmp-lbl">Float32: (1e20 + 1 + 1e-20) - 1e20 - 1</div>
+            <div class="cmp-val" id="cmp-f32" style="color:var(--rose)">Computing...</div>
           </div>
           <div class="cmp-card good">
-            <div class="cmp-lbl">QUIRE-R1 EXTRACT_QUIRE(Q) Live</div>
+            <div class="cmp-lbl">QUIRE-R1 Live EXTRACT_QUIRE(Q)</div>
             <div class="cmp-val" id="cmp-quire" style="color:var(--emerald)">0x00000000 (0)</div>
           </div>
         </div>
@@ -716,22 +716,22 @@
   <!-- COLUMN 3: 512-BIT QUIRE MATRIX & REVERSIBLE HISTORY STACK -->
   <section class="panel col-quire">
     <div class="panel-head">
-      <h2>Accumulateur Exact Quire 512-bit &amp; Pile Réversible</h2>
+      <h2>512-bit Exact Quire Accumulator &amp; Reversible Stack</h2>
       <div class="tab-bar">
-        <button class="tab-btn active" data-qview="bits">Matrice 512 LEDs</button>
-        <button class="tab-btn" data-qview="hex">16 Mots Hex</button>
+        <button class="tab-btn active" data-qview="bits">512-LED Matrix</button>
+        <button class="tab-btn" data-qview="hex">16 Hex Words</button>
       </div>
     </div>
     <div class="panel-body">
       <div class="quire-summary">
-        <span>EXTRACT_QUIRE : <strong id="q-extract-hex" style="color:var(--cyan)">0x00000000</strong></span>
-        <span>Décimal : <strong id="q-extract-dec" style="color:var(--emerald)">0</strong></span>
+        <span>EXTRACT_QUIRE: <strong id="q-extract-hex" style="color:var(--cyan)">0x00000000</strong></span>
+        <span>Decimal: <strong id="q-extract-dec" style="color:var(--emerald)">0</strong></span>
       </div>
 
       <div class="quire-legend">
-        <span class="lg-item"><span class="lg-dot" style="background:var(--rose)"></span>Signe [511]</span>
-        <span class="lg-item"><span class="lg-dot" style="background:var(--amber)"></span>Garde Carry [510:481]</span>
-        <span class="lg-item"><span class="lg-dot" style="background:var(--cyan)"></span>Entier [480:240] (•2⁰=bit240)</span>
+        <span class="lg-item"><span class="lg-dot" style="background:var(--rose)"></span>Sign [511]</span>
+        <span class="lg-item"><span class="lg-dot" style="background:var(--amber)"></span>Carry Guard [510:481]</span>
+        <span class="lg-item"><span class="lg-dot" style="background:var(--cyan)"></span>Integer [480:240] (•2⁰=bit240)</span>
         <span class="lg-item"><span class="lg-dot" style="background:var(--emerald)"></span>Fraction [239:0]</span>
       </div>
 
@@ -739,7 +739,7 @@
       <div id="quire-hex-view" class="quire-hex-grid" style="display:none"></div>
 
       <div class="panel-head" style="border-radius:6px 6px 0 0; border:1px solid var(--border); margin-top:4px;">
-        <h2>Pile Historique Bijective (Δ XOR · Max 64)</h2>
+        <h2>Bijective History Stack (Δ XOR · Max 64)</h2>
         <span class="panel-sub" id="hist-badge">0 frames</span>
       </div>
       <div class="hist-list" id="hist-list" style="margin-top:-10px; border-radius:0 0 6px 6px;"></div>
@@ -748,7 +748,7 @@
 </main>
 
 <footer>
-  QUIRE-R1 Core Prototype · Arithmétique Posit(32,2) + Quire 512-bit + Horloge Réversible REV_STEP · Conception assistée par Google Antigravity (#halifaabdourahmane93)
+  QUIRE-R1 Core Prototype · Posit(32,2) Arithmetic + 512-bit Quire + Reversible Clock REV_STEP · Design assisted by Google Antigravity (#halifaabdourahmane93)
 </footer>
 
 <!-- =========================================================================
@@ -1026,7 +1026,7 @@
     if (/^32'h[0-9a-f_]+$/i.test(s)) return parseInt(s.slice(4).replace(/_/g, ""), 16) >>> 0;
 
     const m = s.match(/^([+-]?)(?:(\d+)(?:\.(\d*))?|\.(\d+))(?:[eE]([+-]?\d+))?$/);
-    if (!m) throw new Error("Littéral Posit invalide : " + str);
+    if (!m) throw new Error("Invalid Posit literal: " + str);
 
     const sign = m[1] === "-" ? 1 : 0;
     const intPart = m[2] || "0";
@@ -1127,9 +1127,9 @@
 
   function parseReg(tok) {
     const m = tok.trim().match(/^R(\d+)$/i);
-    if (!m) throw new Error("Registre invalide : " + tok);
+    if (!m) throw new Error("Invalid register: " + tok);
     const idx = parseInt(m[1], 10);
-    if (idx < 0 || idx > 15) throw new Error("Registre hors plage (R0..R15) : " + tok);
+    if (idx < 0 || idx > 15) throw new Error("Register out of range (R0..R15): " + tok);
     return idx;
   }
 
@@ -1137,7 +1137,7 @@
     const s = tok.trim();
     const val = /^0x/i.test(s) ? parseInt(s, 16) : parseInt(s, 10);
     if (Number.isNaN(val) || val < 0 || val > 0xFFFF) {
-      throw new Error("Immédiat 16-bit invalide : " + tok);
+      throw new Error("Invalid 16-bit immediate: " + tok);
     }
     return val & 0xFFFF;
   }
@@ -1148,7 +1148,7 @@
     if (t === "EXT_COMPOUND_STEP" || t === "COMPOUND_STEP") return 1;
     if (t === "EXT_CRYPTO_MIX" || t === "CRYPTO_MIX") return 2;
     const v = /^0x/i.test(t) ? parseInt(t, 16) : parseInt(t, 10);
-    if (Number.isNaN(v) || v < 0 || v > 63) throw new Error("Sub-opcode extension invalide : " + tok);
+    if (Number.isNaN(v) || v < 0 || v > 63) throw new Error("Invalid extension sub-opcode: " + tok);
     return v;
   }
 
@@ -1160,7 +1160,7 @@
       if (!noComment) continue;
 
       const m = noComment.match(/^([A-Za-z_][A-Za-z0-9_]*)(?:\s+(.*))?$/);
-      if (!m) throw new Error(`Ligne ${lineIdx + 1} : syntaxe invalide "${noComment}"`);
+      if (!m) throw new Error(`Line ${lineIdx + 1}: invalid syntax "${noComment}"`);
       const mnem = m[1].toUpperCase();
       const args = m[2] ? m[2].split(",").map(s => s.trim()).filter(Boolean) : [];
 
@@ -1183,21 +1183,21 @@
             pushInst(encodeInstrR(OPCODES.OP_CLR_QUIRE, 0, 0, 0, 0), "CLR_QUIRE");
             break;
           case "LUI_P": {
-            if (args.length !== 2) throw new Error("LUI_P attend 2 arguments (Rd, imm16)");
+            if (args.length !== 2) throw new Error("LUI_P expects 2 arguments (Rd, imm16)");
             const rd = parseReg(args[0]);
             const imm = parseImm16(args[1]);
             pushInst(encodeInstrI(OPCODES.OP_LUI_P, rd, imm), `LUI_P R${rd}, 0x${imm.toString(16).toUpperCase().padStart(4, "0")}`);
             break;
           }
           case "ORI_P": {
-            if (args.length !== 2) throw new Error("ORI_P attend 2 arguments (Rd, imm16)");
+            if (args.length !== 2) throw new Error("ORI_P expects 2 arguments (Rd, imm16)");
             const rd = parseReg(args[0]);
             const imm = parseImm16(args[1]);
             pushInst(encodeInstrI(OPCODES.OP_ORI_P, rd, imm), `ORI_P R${rd}, 0x${imm.toString(16).toUpperCase().padStart(4, "0")}`);
             break;
           }
           case "LOAD_P": {
-            if (args.length !== 2) throw new Error("LOAD_P attend 2 arguments (Rd, valeur)");
+            if (args.length !== 2) throw new Error("LOAD_P expects 2 arguments (Rd, value)");
             const rd = parseReg(args[0]);
             const p32 = decimalStringToPosit32(args[1]);
             const hi = (p32 >>> 16) & 0xFFFF;
@@ -1212,41 +1212,41 @@
           case "SUB_P":
           case "MUL_P":
           case "RK4_STEP": {
-            if (args.length !== 3) throw new Error(`${mnem} attend 3 arguments (Rd, Rs1, Rs2)`);
+            if (args.length !== 3) throw new Error(`${mnem} expects 3 arguments (Rd, Rs1, Rs2)`);
             const rd = parseReg(args[0]), rs1 = parseReg(args[1]), rs2 = parseReg(args[2]);
             pushInst(encodeInstrR(OPCODES["OP_" + mnem], rd, rs1, rs2, 0), `${mnem} R${rd}, R${rs1}, R${rs2}`);
             break;
           }
           case "NEG_P": {
-            if (args.length !== 2) throw new Error("NEG_P attend 2 arguments (Rd, Rs1)");
+            if (args.length !== 2) throw new Error("NEG_P expects 2 arguments (Rd, Rs1)");
             const rd = parseReg(args[0]), rs1 = parseReg(args[1]);
             pushInst(encodeInstrR(OPCODES.OP_NEG_P, rd, rs1, 0, 0), `NEG_P R${rd}, R${rs1}`);
             break;
           }
           case "FMA_QUIRE": {
-            if (args.length !== 2) throw new Error("FMA_QUIRE attend 2 arguments (Rs1, Rs2)");
+            if (args.length !== 2) throw new Error("FMA_QUIRE expects 2 arguments (Rs1, Rs2)");
             const rs1 = parseReg(args[0]), rs2 = parseReg(args[1]);
             pushInst(encodeInstrR(OPCODES.OP_FMA_QUIRE, 0, rs1, rs2, 0), `FMA_QUIRE R${rs1}, R${rs2}`);
             break;
           }
           case "EXTRACT_QUIRE": {
-            if (args.length !== 1) throw new Error("EXTRACT_QUIRE attend 1 argument (Rd)");
+            if (args.length !== 1) throw new Error("EXTRACT_QUIRE expects 1 argument (Rd)");
             const rd = parseReg(args[0]);
             pushInst(encodeInstrR(OPCODES.OP_EXTRACT_QUIRE, rd, 0, 0, 0), `EXTRACT_QUIRE R${rd}`);
             break;
           }
           case "EXT_OP": {
-            if (args.length !== 4) throw new Error("EXT_OP attend 4 arguments (Rd, Rs1, Rs2, subop)");
+            if (args.length !== 4) throw new Error("EXT_OP expects 4 arguments (Rd, Rs1, Rs2, subop)");
             const rd = parseReg(args[0]), rs1 = parseReg(args[1]), rs2 = parseReg(args[2]);
             const sub = parseExtSubop(args[3]);
             pushInst(encodeInstrR(OPCODES.OP_EXT_OP, rd, rs1, rs2, sub), `EXT_OP R${rd}, R${rs1}, R${rs2}, ${args[3]}`);
             break;
           }
           default:
-            throw new Error(`Instruction inconnue : ${mnem}`);
+            throw new Error(`Unknown instruction: ${mnem}`);
         }
       } catch (err) {
-        throw new Error(`Ligne ${lineIdx + 1} : ${err.message}`);
+        throw new Error(`Line ${lineIdx + 1}: ${err.message}`);
       }
     }
     return program;
@@ -1488,19 +1488,19 @@
 
   const PRESETS = {
     cancellation: [
-      "// Test 1 : Annulation extrême (1e20 + 1 + 1e-20 - 1e20 - 1)",
-      "// IEEE Float32 perd 1.0 et 1e-20 => résultat faux 0.0",
-      "// QUIRE-R1 accumule sans arrondi sur 512 bits et retrouve 1e-20 !",
+      "// Test 1: Extreme Cancellation (1e20 + 1 + 1e-20 - 1e20 - 1)",
+      "// IEEE Float32 loses 1.0 and 1e-20 => wrong result",
+      "// QUIRE-R1 accumulates without rounding over 512 bits and recovers 1e-20!",
       "LOAD_P R10, 1.0",
       "LOAD_P R1, 1e20",
       "LOAD_P R2, 1.0",
       "LOAD_P R3, 1e-20",
       "LOAD_P R4, -1e20",
       "LOAD_P R5, -1.0",
-      "// Somme Posit32 standard (perte immédiate de +1.0) :",
+      "// Standard Posit32 sum (immediate loss of +1.0):",
       "ADD_P R6, R1, R2",
       "ADD_P R6, R6, R4",
-      "// Somme exacte via Quire 512-bit :",
+      "// Exact sum via 512-bit Quire:",
       "CLR_QUIRE",
       "FMA_QUIRE R1, R10",
       "FMA_QUIRE R2, R10",
@@ -1513,8 +1513,8 @@
     ].join("\n"),
 
     rk4: [
-      "// Test 2 : Intégration Runge-Kutta 4 (y' = -y, y0 = 1.0, h = 0.25)",
-      "// Solution exacte : exp(-0.25) = 0.7788007831",
+      "// Test 2: 4th-Order Runge-Kutta Integration (y' = -y, y0 = 1.0, h = 0.25)",
+      "// Analytical solution: exp(-0.25) = 0.7788007831",
       "LOAD_P R0, 1.0",
       "LOAD_P R11, 0.25",
       "LOAD_P R12, 0.125",
@@ -1534,16 +1534,16 @@
     ].join("\n"),
 
     extensions: [
-      "// Test 3 : Slot d'Extension ISA Modulaire (isa_extension_slot.sv)",
-      "// 1) Physique : Ek = 0.5 * m * v^2 (m=4.0, v=3.0 => 18.0)",
+      "// Test 3: Modular ISA Extension Slot (isa_extension_slot.sv)",
+      "// 1) Physics: Ek = 0.5 * m * v^2 (m=4.0, v=3.0 => 18.0)",
       "LOAD_P R1, 4.0",
       "LOAD_P R2, 3.0",
       "EXT_OP R9, R1, R2, EXT_KINETIC_E",
-      "// 2) Finance : P' = P * (1 + r) (P=1000, r=0.05 => 1050.0)",
+      "// 2) Finance: P' = P * (1 + r) (P=1000, r=0.05 => 1050.0)",
       "LOAD_P R1, 1000.0",
       "LOAD_P R2, 0.05",
       "EXT_OP R10, R1, R2, EXT_COMPOUND_STEP",
-      "// 3) Cryptographie : Mixage ARX bijectif ROTL32(a ^ b, 7)",
+      "// 3) Cryptography: Bijective ARX Mix ROTL32(a ^ b, 7)",
       "LOAD_P R1, 0x12345678",
       "LOAD_P R2, 0xA5A55A5A",
       "EXT_OP R14, R1, R2, EXT_CRYPTO_MIX",
@@ -1551,8 +1551,8 @@
     ].join("\n"),
 
     reversible: [
-      "// Test 4 : Démonstration d'Exécution Réversible (REV_STEP)",
-      "// Exécutez RUN, observez CLR_QUIRE effacer le Quire, puis cliquez REV_RUN !",
+      "// Test 4: Reversible Execution Demo (REV_STEP)",
+      "// Click RUN, watch CLR_QUIRE wipe the Quire, then click REV_RUN!",
       "LOAD_P R1, 2.5",
       "LOAD_P R2, 4.0",
       "LOAD_P R3, 0.125",
@@ -1565,7 +1565,7 @@
       "EXTRACT_QUIRE R7",
       "FMA_QUIRE R5, R6",
       "EXTRACT_QUIRE R8",
-      "// Effacement destructif du Quire (pourtant 100% réversible via Δ XOR !)",
+      "// Destructive Quire clear (yet 100% reversible via XOR delta!)",
       "CLR_QUIRE",
       "LUI_P R7, 0xDEAD",
       "ORI_P R7, 0xBEEF",
@@ -1695,7 +1695,7 @@
 
         led.className = `q-bit ${zone}` + (bitIdx === 240 ? " bp-int0" : "");
         const pow = bitIdx - 240;
-        led.title = `Bit [${bitIdx}] · Poids = 2^(${pow})`;
+        led.title = `Bit [${bitIdx}] · Weight = 2^(${pow})`;
         qBitEls[bitIdx] = led;
         grid.appendChild(led);
       }
@@ -1707,7 +1707,7 @@
 
   function renderPositFields(p) {
     const d = E.decodePosit32(p);
-    if (d.isZero) return `<span class="pb-z">0 [Zéro exact]</span>`;
+    if (d.isZero) return `<span class="pb-z">0 [Exact Zero]</span>`;
     if (d.isNar)  return `<span class="pb-s">1</span> <span class="pb-z">[NaR]</span>`;
     const bin = (p >>> 0).toString(2).padStart(32, "0");
     const sBit = bin[0];
