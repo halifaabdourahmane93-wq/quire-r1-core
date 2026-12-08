@@ -1,0 +1,1973 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>QUIRE-R1 Core — Émulateur Posit(32,2) / Quire 512-bit / Réversible</title>
+<style>
+  :root {
+    --bg: #080c14;
+    --bg-panel: #0f1623;
+    --bg-card: #141d2e;
+    --bg-input: #0a0f18;
+    --border: #1e2c42;
+    --border-bright: #2e4466;
+    --text: #e2e8f0;
+    --text-dim: #8aa0bd;
+    --text-muted: #586d8a;
+    --cyan: #38bdf8;
+    --cyan-dim: rgba(56, 189, 248, 0.16);
+    --amber: #f59e0b;
+    --amber-dim: rgba(245, 158, 11, 0.18);
+    --emerald: #34d399;
+    --emerald-dim: rgba(52, 211, 153, 0.16);
+    --rose: #fb7185;
+    --rose-dim: rgba(251, 113, 133, 0.18);
+    --violet: #a78bfa;
+    --violet-dim: rgba(167, 139, 250, 0.18);
+    --mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace;
+    --sans: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  }
+
+  * { box-sizing: border-box; }
+
+  body {
+    margin: 0;
+    background: radial-gradient(circle at top right, #111b2e 0%, var(--bg) 52%);
+    color: var(--text);
+    font-family: var(--sans);
+    font-size: 13px;
+    line-height: 1.45;
+    min-height: 100vh;
+  }
+
+  header {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 12px 18px;
+    background: rgba(11, 16, 26, 0.92);
+    border-bottom: 1px solid var(--border);
+    position: sticky;
+    top: 0;
+    z-index: 20;
+    backdrop-filter: blur(8px);
+  }
+
+  .brand {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+
+  .logo-badge {
+    background: linear-gradient(135deg, #0ea5e9, #6366f1);
+    color: #fff;
+    font-family: var(--mono);
+    font-weight: 800;
+    font-size: 14px;
+    letter-spacing: 0.08em;
+    padding: 6px 10px;
+    border-radius: 6px;
+    box-shadow: 0 0 18px rgba(56, 189, 248, 0.25);
+  }
+
+  .brand-title h1 {
+    margin: 0;
+    font-size: 15px;
+    font-weight: 700;
+    letter-spacing: 0.02em;
+  }
+
+  .brand-title p {
+    margin: 1px 0 0;
+    font-size: 11px;
+    color: var(--text-dim);
+    font-family: var(--mono);
+  }
+
+  .presets-bar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px;
+  }
+
+  .presets-label {
+    font-size: 11px;
+    color: var(--text-dim);
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    margin-right: 4px;
+  }
+
+  button {
+    font-family: var(--mono);
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--text);
+    background: var(--bg-card);
+    border: 1px solid var(--border-bright);
+    border-radius: 6px;
+    padding: 6px 11px;
+    cursor: pointer;
+    transition: background 0.15s, border-color 0.15s, transform 0.08s;
+  }
+
+  button:hover:not(:disabled) {
+    background: #1b283f;
+    border-color: var(--cyan);
+  }
+
+  button:active:not(:disabled) {
+    transform: translateY(1px);
+  }
+
+  button:disabled {
+    opacity: 0.4;
+    cursor: not-allowed;
+  }
+
+  button.preset-btn {
+    font-family: var(--sans);
+    font-size: 11.5px;
+    padding: 5px 10px;
+  }
+
+  button.preset-btn.active {
+    background: var(--cyan-dim);
+    border-color: var(--cyan);
+    color: #fff;
+  }
+
+  .btn-fwd { border-color: #0284c7; background: rgba(14, 165, 233, 0.15); color: #7dd3fc; }
+  .btn-fwd:hover:not(:disabled) { background: rgba(14, 165, 233, 0.28); border-color: var(--cyan); color: #fff; }
+
+  .btn-rev { border-color: #b45309; background: rgba(245, 158, 11, 0.14); color: #fcd34d; }
+  .btn-rev:hover:not(:disabled) { background: rgba(245, 158, 11, 0.28); border-color: var(--amber); color: #fff; }
+
+  .btn-ok { border-color: #059669; background: rgba(16, 185, 129, 0.14); color: #6ee7b7; }
+  .btn-ok:hover:not(:disabled) { background: rgba(16, 185, 129, 0.28); border-color: var(--emerald); color: #fff; }
+
+  .btn-danger { border-color: #9f1239; background: rgba(244, 63, 94, 0.12); color: #fda4af; }
+  .btn-danger:hover:not(:disabled) { background: rgba(244, 63, 94, 0.25); border-color: var(--rose); color: #fff; }
+
+  .control-strip {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    padding: 10px 18px;
+    background: var(--bg-panel);
+    border-bottom: 1px solid var(--border);
+  }
+
+  .transport {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 7px;
+  }
+
+  .speed-ctl {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 3px 9px;
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    background: var(--bg-input);
+    font-family: var(--mono);
+    font-size: 11px;
+    color: var(--text-dim);
+  }
+
+  .speed-ctl input[type="range"] {
+    width: 82px;
+    accent-color: var(--cyan);
+  }
+
+  .telemetry {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+    font-family: var(--mono);
+    font-size: 11.5px;
+  }
+
+  .pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    padding: 4px 9px;
+    border-radius: 5px;
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+  }
+
+  .pill .lbl { color: var(--text-muted); font-size: 10px; text-transform: uppercase; }
+  .pill .val { color: var(--text); font-weight: 700; }
+
+  .dir-fwd { border-color: var(--cyan); color: var(--cyan); background: var(--cyan-dim); }
+  .dir-rev { border-color: var(--amber); color: var(--amber); background: var(--amber-dim); }
+  .dir-halt { border-color: var(--rose); color: var(--rose); background: var(--rose-dim); }
+
+  .flag-chip {
+    display: inline-block;
+    padding: 1px 5px;
+    border-radius: 3px;
+    font-size: 10px;
+    background: #172030;
+    color: var(--text-muted);
+    border: 1px solid var(--border);
+  }
+  .flag-chip.on { background: var(--emerald-dim); color: var(--emerald); border-color: var(--emerald); }
+  .flag-chip.nar.on { background: var(--rose-dim); color: var(--rose); border-color: var(--rose); }
+  .flag-chip.halt.on { background: var(--amber-dim); color: var(--amber); border-color: var(--amber); }
+
+  main.grid {
+    display: grid;
+    grid-template-columns: minmax(320px, 1.05fr) minmax(350px, 1.15fr) minmax(370px, 1.25fr);
+    gap: 12px;
+    padding: 12px 18px 22px;
+  }
+
+  @media (max-width: 1260px) {
+    main.grid {
+      grid-template-columns: 1fr 1fr;
+    }
+    section.col-quire { grid-column: 1 / -1; }
+  }
+
+  @media (max-width: 820px) {
+    main.grid { grid-template-columns: 1fr; }
+  }
+
+  .panel {
+    background: var(--bg-panel);
+    border: 1px solid var(--border);
+    border-radius: 9px;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+  }
+
+  .panel-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 9px 13px;
+    background: var(--bg-card);
+    border-bottom: 1px solid var(--border);
+  }
+
+  .panel-head h2 {
+    margin: 0;
+    font-size: 12px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    color: var(--text);
+  }
+
+  .panel-sub {
+    font-family: var(--mono);
+    font-size: 11px;
+    color: var(--text-dim);
+  }
+
+  .panel-body {
+    padding: 11px 13px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+
+  /* Assembly Editor & Trace */
+  .editor-wrap {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+
+  textarea#asm-editor {
+    width: 100%;
+    height: 230px;
+    resize: vertical;
+    background: var(--bg-input);
+    color: #dbeafe;
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 9px 10px;
+    font-family: var(--mono);
+    font-size: 12px;
+    line-height: 1.48;
+    outline: none;
+    tab-size: 4;
+  }
+
+  textarea#asm-editor:focus { border-color: var(--cyan); }
+
+  .asm-error {
+    display: none;
+    padding: 7px 10px;
+    border-radius: 5px;
+    background: var(--rose-dim);
+    border: 1px solid var(--rose);
+    color: #fecdd3;
+    font-family: var(--mono);
+    font-size: 11px;
+  }
+
+  .pc-list {
+    max-height: 280px;
+    overflow-y: auto;
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    background: var(--bg-input);
+    font-family: var(--mono);
+    font-size: 11.5px;
+  }
+
+  .pc-row {
+    display: grid;
+    grid-template-columns: 22px 42px 84px 1fr;
+    align-items: center;
+    gap: 6px;
+    padding: 3px 8px;
+    border-bottom: 1px solid rgba(30, 44, 66, 0.45);
+  }
+
+  .pc-row:last-child { border-bottom: none; }
+  .pc-row.active-fwd { background: var(--cyan-dim); color: #fff; border-left: 3px solid var(--cyan); }
+  .pc-row.active-rev { background: var(--amber-dim); color: #fff; border-left: 3px solid var(--amber); }
+  .pc-row.active-halt { background: var(--rose-dim); color: #fff; border-left: 3px solid var(--rose); }
+
+  .pc-addr { color: var(--text-muted); }
+  .pc-hex { color: var(--violet); }
+  .pc-asm { color: var(--text); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+  .isa-cheat {
+    background: var(--bg-input);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 8px 10px;
+    font-family: var(--mono);
+    font-size: 10.5px;
+    color: var(--text-dim);
+    line-height: 1.5;
+  }
+  .isa-cheat strong { color: var(--cyan); }
+
+  /* Register File */
+  .reg-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-family: var(--mono);
+    font-size: 11.5px;
+  }
+
+  .reg-table th {
+    text-align: left;
+    padding: 5px 6px;
+    font-size: 10px;
+    text-transform: uppercase;
+    color: var(--text-muted);
+    border-bottom: 1px solid var(--border);
+  }
+
+  .reg-table td {
+    padding: 4px 6px;
+    border-bottom: 1px solid rgba(30, 44, 66, 0.5);
+    vertical-align: middle;
+  }
+
+  .reg-row.chg-fwd { background: rgba(56, 189, 248, 0.14); }
+  .reg-row.chg-rev { background: rgba(245, 158, 11, 0.16); }
+
+  .reg-name { font-weight: 700; color: var(--cyan); width: 36px; }
+  .reg-hex { color: #f8fafc; width: 92px; }
+  .reg-dec { color: var(--emerald); text-align: right; font-weight: 600; max-width: 120px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+  .posit-bits {
+    font-size: 10px;
+    letter-spacing: 0.02em;
+    white-space: nowrap;
+  }
+  .pb-s { color: var(--rose); font-weight: 700; }
+  .pb-r { color: var(--amber); }
+  .pb-e { color: var(--cyan); }
+  .pb-f { color: var(--emerald); }
+  .pb-z { color: var(--text-muted); }
+
+  /* Benchmark Comparison Card */
+  .compare-box {
+    background: var(--bg-card);
+    border: 1px solid var(--border-bright);
+    border-radius: 7px;
+    padding: 10px 12px;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+
+  .compare-title {
+    font-size: 11px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    color: var(--cyan);
+  }
+
+  .compare-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+    font-family: var(--mono);
+    font-size: 11px;
+  }
+
+  .cmp-card {
+    background: var(--bg-input);
+    border: 1px solid var(--border);
+    border-radius: 5px;
+    padding: 7px 9px;
+  }
+
+  .cmp-card.bad { border-color: rgba(251, 113, 133, 0.45); }
+  .cmp-card.good { border-color: rgba(52, 211, 153, 0.5); }
+  .cmp-lbl { font-size: 10px; color: var(--text-dim); margin-bottom: 3px; }
+  .cmp-val { font-size: 12.5px; font-weight: 700; }
+
+  /* 512-bit Quire Matrix */
+  .quire-summary {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: center;
+    gap: 8px;
+    background: var(--bg-input);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 8px 10px;
+    font-family: var(--mono);
+    font-size: 11.5px;
+  }
+
+  .tab-bar {
+    display: flex;
+    gap: 6px;
+    align-items: center;
+  }
+
+  .tab-btn {
+    font-size: 11px;
+    padding: 4px 9px;
+  }
+  .tab-btn.active {
+    background: var(--emerald-dim);
+    border-color: var(--emerald);
+    color: #fff;
+  }
+
+  .quire-legend {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    font-family: var(--mono);
+    font-size: 10px;
+    color: var(--text-dim);
+  }
+
+  .lg-item { display: inline-flex; align-items: center; gap: 4px; }
+  .lg-dot { width: 8px; height: 8px; border-radius: 2px; display: inline-block; }
+
+  .quire-matrix {
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+    background: var(--bg-input);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 8px;
+    overflow-x: auto;
+  }
+
+  .q-row {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+
+  .q-row-lbl {
+    font-family: var(--mono);
+    font-size: 9.5px;
+    color: var(--text-muted);
+    width: 62px;
+    flex-shrink: 0;
+  }
+
+  .q-bits {
+    display: grid;
+    grid-template-columns: repeat(32, 8px);
+    gap: 2px;
+  }
+
+  .q-bit {
+    width: 8px;
+    height: 10px;
+    border-radius: 1.5px;
+    background: #172030;
+    transition: background 0.1s;
+  }
+
+  .q-bit.zone-sign { border: 1px solid rgba(251, 113, 133, 0.55); }
+  .q-bit.zone-carry { border: 1px solid rgba(245, 158, 11, 0.35); }
+  .q-bit.zone-int { border: 1px solid rgba(56, 189, 248, 0.3); }
+  .q-bit.zone-frac { border: 1px solid rgba(52, 211, 153, 0.3); }
+
+  .q-bit.on.zone-sign { background: var(--rose); box-shadow: 0 0 6px var(--rose); }
+  .q-bit.on.zone-carry { background: var(--amber); box-shadow: 0 0 4px rgba(245, 158, 11, 0.7); }
+  .q-bit.on.zone-int { background: var(--cyan); box-shadow: 0 0 4px rgba(56, 189, 248, 0.7); }
+  .q-bit.on.zone-frac { background: var(--emerald); box-shadow: 0 0 4px rgba(52, 211, 153, 0.7); }
+
+  .q-bit.bp-int0 { outline: 1px solid #fff; }
+
+  .quire-hex-grid {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 5px;
+    font-family: var(--mono);
+    font-size: 11px;
+  }
+
+  .q-word {
+    display: flex;
+    justify-content: space-between;
+    background: var(--bg-input);
+    border: 1px solid var(--border);
+    border-radius: 4px;
+    padding: 4px 7px;
+  }
+
+  .q-word.nz { border-color: var(--emerald); background: rgba(52, 211, 153, 0.08); }
+  .q-word-idx { color: var(--text-muted); font-size: 10px; }
+  .q-word-val { color: var(--text); font-weight: 700; }
+
+  /* Reversible History Stack */
+  .hist-list {
+    max-height: 195px;
+    overflow-y: auto;
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    background: var(--bg-input);
+    font-family: var(--mono);
+    font-size: 11px;
+  }
+
+  .hist-row {
+    display: grid;
+    grid-template-columns: 38px 42px 46px 86px 46px 1fr;
+    gap: 6px;
+    padding: 4px 8px;
+    border-bottom: 1px solid rgba(30, 44, 66, 0.5);
+    align-items: center;
+  }
+
+  .hist-row.head {
+    background: var(--bg-card);
+    color: var(--text-muted);
+    font-size: 10px;
+    text-transform: uppercase;
+    position: sticky;
+    top: 0;
+  }
+
+  .hist-row.top-frame {
+    background: var(--amber-dim);
+    border-left: 3px solid var(--amber);
+  }
+
+  footer {
+    text-align: center;
+    padding: 8px 18px 18px;
+    font-size: 11px;
+    color: var(--text-muted);
+    font-family: var(--mono);
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="brand">
+    <div class="logo-badge">QUIRE-R1</div>
+    <div class="brand-title">
+      <h1>QUIRE-R1 Core — Co-Processeur Scientifique Posit(32,2) &amp; Réversible</h1>
+      <p>Accumulateur exact Quire 512-bit · Horloge inversée REV_STEP (Δ XOR) · Architecture modulaire sans dépendance</p>
+    </div>
+  </div>
+  <div class="presets-bar">
+    <span class="presets-label">Préréglages :</span>
+    <button class="preset-btn active" data-preset="cancellation">1. Quire vs Float32 (1e20)</button>
+    <button class="preset-btn" data-preset="rk4">2. Intégrateur RK4</button>
+    <button class="preset-btn" data-preset="extensions">3. Extensions ISA</button>
+    <button class="preset-btn" data-preset="reversible">4. Démo REV_STEP</button>
+  </div>
+</header>
+
+<section class="control-strip">
+  <div class="transport">
+    <button id="btn-step" class="btn-fwd" title="Avancer de 1 cycle d'horloge">STEP ▶</button>
+    <button id="btn-run" class="btn-ok" title="Exécution continue vers l'avant">RUN ▶▶</button>
+    <button id="btn-rev-step" class="btn-rev" title="Inverser l'horloge de 1 cycle (REV_STEP)">◀ REV_STEP</button>
+    <button id="btn-rev-run" class="btn-rev" title="Rembobinage continu jusqu'au cycle 0">◀◀ REV_RUN</button>
+    <button id="btn-reset" class="btn-danger" title="Réinitialiser le processeur">RESET ↺</button>
+    <button id="btn-assemble" title="Compiler le code assembleur">ASSEMBLE ⚙</button>
+    <label class="speed-ctl">
+      Vitesse
+      <input id="speed-range" type="range" min="30" max="600" step="10" value="160">
+      <span id="speed-val">160ms</span>
+    </label>
+  </div>
+
+  <div class="telemetry">
+    <div class="pill"><span class="lbl">Cycle</span><span class="val" id="tel-cycle">0</span></div>
+    <div class="pill"><span class="lbl">PC</span><span class="val" id="tel-pc">0x0000</span></div>
+    <div class="pill" id="tel-dir-pill"><span class="lbl">Mode</span><span class="val" id="tel-dir">IDLE</span></div>
+    <div class="pill"><span class="lbl">Hist SP</span><span class="val" id="tel-hist">0/64</span></div>
+    <div class="pill"><span class="lbl">Δ XOR</span><span class="val" id="tel-delta">0x00000000</span></div>
+    <div class="pill">
+      <span class="lbl">Flags</span>
+      <span class="flag-chip halt" id="flg-halt">HALT</span>
+      <span class="flag-chip nar" id="flg-nar">NaR</span>
+      <span class="flag-chip" id="flg-zero">ZERO</span>
+      <span class="flag-chip" id="flg-qdirty">Q_DIRTY</span>
+    </div>
+  </div>
+</section>
+
+<main class="grid">
+  <!-- COLUMN 1: ASSEMBLY EDITOR & INSTRUCTION STREAM -->
+  <section class="panel">
+    <div class="panel-head">
+      <h2>Éditeur Assembleur &amp; Pipeline PC</h2>
+      <span class="panel-sub" id="prog-count">0 instructions</span>
+    </div>
+    <div class="panel-body">
+      <div class="editor-wrap">
+        <textarea id="asm-editor" spellcheck="false"></textarea>
+        <div id="asm-error" class="asm-error"></div>
+      </div>
+
+      <div class="pc-list" id="pc-list"></div>
+
+      <div class="isa-cheat">
+        <strong>ISA QUIRE-R1 :</strong>
+        <code>LOAD_P Rd, val</code> · <code>LUI_P Rd, imm16</code> · <code>ORI_P Rd, imm16</code> ·
+        <code>ADD_P</code> / <code>SUB_P</code> / <code>MUL_P Rd, Rs1, Rs2</code> · <code>NEG_P Rd, Rs1</code> ·
+        <code>FMA_QUIRE Rs1, Rs2</code> · <code>CLR_QUIRE</code> · <code>EXTRACT_QUIRE Rd</code> ·
+        <code>RK4_STEP Rd, Rs1, Rs2</code> (k1..k4=Rs1..Rs1+3, h=Rs2) ·
+        <code>EXT_OP Rd, Rs1, Rs2, subop</code> (0=KINETIC_E, 1=COMPOUND, 2=CRYPTO_MIX) ·
+        <code>REV_STEP</code> · <code>HALT</code>
+      </div>
+    </div>
+  </section>
+
+  <!-- COLUMN 2: 16x POSIT(32,2) REGISTERS & DIAGNOSTIC COMPARISON -->
+  <section class="panel">
+    <div class="panel-head">
+      <h2>Banc de Registres Posit(32,2)</h2>
+      <span class="panel-sub">R0–R15 (32-bit · es=2)</span>
+    </div>
+    <div class="panel-body">
+      <table class="reg-table">
+        <thead>
+          <tr>
+            <th>Reg</th>
+            <th>Hex</th>
+            <th>Champs [S|Reg|es|Frac]</th>
+            <th style="text-align:right">Valeur Décimale</th>
+          </tr>
+        </thead>
+        <tbody id="reg-tbody"></tbody>
+      </table>
+
+      <div class="compare-box">
+        <div class="compare-title">Banc Comparatif : IEEE 754 Float32 vs QUIRE-R1</div>
+        <div class="compare-grid">
+          <div class="cmp-card bad">
+            <div class="cmp-lbl">Float32 : (1e20 + 1 + 1e-20) - 1e20 - 1</div>
+            <div class="cmp-val" id="cmp-f32" style="color:var(--rose)">Calcul...</div>
+          </div>
+          <div class="cmp-card good">
+            <div class="cmp-lbl">QUIRE-R1 EXTRACT_QUIRE(Q) Live</div>
+            <div class="cmp-val" id="cmp-quire" style="color:var(--emerald)">0x00000000 (0)</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- COLUMN 3: 512-BIT QUIRE MATRIX & REVERSIBLE HISTORY STACK -->
+  <section class="panel col-quire">
+    <div class="panel-head">
+      <h2>Accumulateur Exact Quire 512-bit &amp; Pile Réversible</h2>
+      <div class="tab-bar">
+        <button class="tab-btn active" data-qview="bits">Matrice 512 LEDs</button>
+        <button class="tab-btn" data-qview="hex">16 Mots Hex</button>
+      </div>
+    </div>
+    <div class="panel-body">
+      <div class="quire-summary">
+        <span>EXTRACT_QUIRE : <strong id="q-extract-hex" style="color:var(--cyan)">0x00000000</strong></span>
+        <span>Décimal : <strong id="q-extract-dec" style="color:var(--emerald)">0</strong></span>
+      </div>
+
+      <div class="quire-legend">
+        <span class="lg-item"><span class="lg-dot" style="background:var(--rose)"></span>Signe [511]</span>
+        <span class="lg-item"><span class="lg-dot" style="background:var(--amber)"></span>Garde Carry [510:481]</span>
+        <span class="lg-item"><span class="lg-dot" style="background:var(--cyan)"></span>Entier [480:240] (•2⁰=bit240)</span>
+        <span class="lg-item"><span class="lg-dot" style="background:var(--emerald)"></span>Fraction [239:0]</span>
+      </div>
+
+      <div id="quire-bits-view" class="quire-matrix"></div>
+      <div id="quire-hex-view" class="quire-hex-grid" style="display:none"></div>
+
+      <div class="panel-head" style="border-radius:6px 6px 0 0; border:1px solid var(--border); margin-top:4px;">
+        <h2>Pile Historique Bijective (Δ XOR · Max 64)</h2>
+        <span class="panel-sub" id="hist-badge">0 frames</span>
+      </div>
+      <div class="hist-list" id="hist-list" style="margin-top:-10px; border-radius:0 0 6px 6px;"></div>
+    </div>
+  </section>
+</main>
+
+<footer>
+  QUIRE-R1 Core Prototype · Arithmétique Posit(32,2) + Quire 512-bit + Horloge Réversible REV_STEP · Conception assistée par Google Antigravity (#halifaabdourahmane93)
+</footer>
+
+<!-- =========================================================================
+     HEADLESS BIT-EXACT ENGINE (No DOM access — testable directly under Node.js)
+     Mirrors rtl/posit32_pkg.sv, rtl/quire_accumulator.sv,
+     rtl/isa_extension_slot.sv, rtl/reversible_alu.sv, rtl/quire_r1_top.sv
+     ========================================================================= -->
+<script id="quire-r1-engine">
+(function (root) {
+  "use strict";
+
+  const POSIT_ZERO    = 0x00000000;
+  const POSIT_NAR     = 0x80000000;
+  const POSIT_ONE     = 0x40000000;
+  const POSIT_NEG_ONE = 0xC0000000;
+  const POSIT_TWO     = 0x48000000;
+  const POSIT_HALF    = 0x38000000;
+  const POSIT_INV6    = 0x2AAAAAAB;
+  const POSIT_MAXPOS  = 0x7FFFFFFF;
+  const POSIT_MINPOS  = 0x00000001;
+
+  const HIST_DEPTH = 64;
+  const MASK32     = 0xFFFFFFFFn;
+  const MASK60     = (1n << 60n) - 1n;
+  const MASK64     = (1n << 64n) - 1n;
+  const MASK512    = (1n << 512n) - 1n;
+  const QUIRE_ZERO = 0n;
+  const QUIRE_NAR  = 1n << 511n;
+
+  const OPCODES = Object.freeze({
+    OP_NOP:           0x00,
+    OP_LUI_P:         0x01,
+    OP_ORI_P:         0x02,
+    OP_ADD_P:         0x03,
+    OP_SUB_P:         0x04,
+    OP_MUL_P:         0x05,
+    OP_NEG_P:         0x06,
+    OP_FMA_QUIRE:     0x07,
+    OP_CLR_QUIRE:     0x08,
+    OP_EXTRACT_QUIRE: 0x09,
+    OP_RK4_STEP:      0x0A,
+    OP_EXT_OP:        0x0B,
+    OP_REV_STEP:      0x3E,
+    OP_HALT:          0x3F
+  });
+
+  const EXT_SUBOPS = Object.freeze({
+    EXT_KINETIC_E:     0x00,
+    EXT_COMPOUND_STEP: 0x01,
+    EXT_CRYPTO_MIX:    0x02
+  });
+
+  function clz31(x) {
+    const u = x & 0x7FFFFFFF;
+    if (u === 0) return 31;
+    return Math.clz32(u >>> 0) - 1;
+  }
+
+  function positNeg(p) {
+    return ((-p) >>> 0);
+  }
+
+  function decodePosit32(p) {
+    p = p >>> 0;
+    if (p === POSIT_ZERO) {
+      return { isZero: true, isNar: false, sign: 0, scale: 0, mant: 0, regimeK: 0, exp: 0, regimeBits: 0 };
+    }
+    if (p === POSIT_NAR) {
+      return { isZero: false, isNar: true, sign: 1, scale: 0, mant: 0, regimeK: 0, exp: 0, regimeBits: 0 };
+    }
+    const sign = (p >>> 31) & 1;
+    const u = sign ? ((-p) >>> 0) : p;
+    const u31 = u & 0x7FFFFFFF;
+    const rc = (u31 >>> 30) & 1;
+    const x = rc ? ((~u31) & 0x7FFFFFFF) : u31;
+    const lz = clz31(x);
+    const k = rc ? (lz - 1) : -lz;
+    const rem = (lz < 30) ? ((u31 << (lz + 1)) & 0x7FFFFFFF) : 0;
+    const exp = (rem >>> 29) & 3;
+    const frac27 = (rem >>> 2) & 0x7FFFFFF;
+    const mant = (1 << 27) | frac27;
+    const scale = (k * 4) + exp;
+    return {
+      isZero: false,
+      isNar: false,
+      sign,
+      scale,
+      mant,
+      regimeK: k,
+      exp,
+      regimeBits: Math.min(31, lz + 1)
+    };
+  }
+
+  function encodePosit32(sign, scale, frac28Big, inSticky) {
+    let u;
+    if (scale >= 120) {
+      u = POSIT_MAXPOS;
+    } else if (scale <= -120) {
+      u = POSIT_MINPOS;
+    } else {
+      const k = Math.floor(scale / 4);
+      const e = BigInt(scale & 3);
+      const f28 = BigInt(frac28Big) & 0xFFFFFFFn;
+      let shifted64;
+      if (k >= 0) {
+        const init64Unsigned = (6n << 61n) | (e << 59n) | (f28 << 31n);
+        const init64Signed = init64Unsigned - (1n << 64n);
+        shifted64 = (init64Signed >> BigInt(k)) & MASK64;
+      } else {
+        const shiftNeg = BigInt((-k) - 1);
+        const init64U = (1n << 61n) | (e << 59n) | (f28 << 31n);
+        shifted64 = init64U >> shiftNeg;
+      }
+      const uMag = Number((shifted64 >> 32n) & 0x7FFFFFFFn);
+      const guard = Number((shifted64 >> 31n) & 1n);
+      const sticky = (((shifted64 & 0x7FFFFFFFn) !== 0n) ? 1 : 0) | (inSticky ? 1 : 0);
+      const roundUp = guard & (sticky | (uMag & 1));
+      u = (uMag + roundUp) >>> 0;
+    }
+    return sign ? ((-u) >>> 0) : (u >>> 0);
+  }
+
+  function positMul(a, b) {
+    const da = decodePosit32(a);
+    const db = decodePosit32(b);
+    if (da.isNar || db.isNar) return POSIT_NAR;
+    if (da.isZero || db.isZero) return POSIT_ZERO;
+    const pMant = BigInt(da.mant) * BigInt(db.mant);
+    let pScale, frac28, sticky;
+    if ((pMant >> 55n) & 1n) {
+      pScale = da.scale + db.scale + 1;
+      frac28 = (pMant >> 27n) & 0xFFFFFFFn;
+      sticky = (pMant & ((1n << 27n) - 1n)) !== 0n ? 1 : 0;
+    } else {
+      pScale = da.scale + db.scale;
+      frac28 = (pMant >> 26n) & 0xFFFFFFFn;
+      sticky = (pMant & ((1n << 26n) - 1n)) !== 0n ? 1 : 0;
+    }
+    return encodePosit32(da.sign ^ db.sign, pScale, frac28, sticky);
+  }
+
+  function positAdd(a, b) {
+    const da = decodePosit32(a);
+    const db = decodePosit32(b);
+    if (da.isNar || db.isNar) return POSIT_NAR;
+    if (da.isZero) return b >>> 0;
+    if (db.isZero) return a >>> 0;
+
+    let big, sm;
+    if (da.scale > db.scale || (da.scale === db.scale && da.mant >= db.mant)) {
+      big = da; sm = db;
+    } else {
+      big = db; sm = da;
+    }
+
+    if (big.scale === sm.scale && big.mant === sm.mant && big.sign !== sm.sign) {
+      return POSIT_ZERO;
+    }
+
+    const diff = big.scale - sm.scale;
+    const bigExt = BigInt(big.mant) << 31n;
+    const fullSm = BigInt(sm.mant) << 31n;
+    let smExt, alignSt;
+
+    if (diff === 0) {
+      smExt = fullSm;
+      alignSt = 0;
+    } else if (diff >= 60) {
+      smExt = 0n;
+      alignSt = 1;
+    } else {
+      smExt = fullSm >> BigInt(diff);
+      const lowMask = (1n << BigInt(diff)) - 1n;
+      alignSt = (fullSm & lowMask) !== 0n ? 1 : 0;
+    }
+
+    let res, stIn;
+    if (big.sign === sm.sign) {
+      res = (bigExt + smExt) & MASK60;
+      stIn = alignSt;
+    } else {
+      if (alignSt) {
+        res = (bigExt - smExt - 1n) & MASK60;
+        stIn = 1;
+      } else {
+        res = (bigExt - smExt) & MASK60;
+        stIn = 0;
+      }
+    }
+
+    const msb = res.toString(2).length - 1;
+    const resScale = big.scale + msb - 58;
+    const norm60 = (res << BigInt(59 - msb)) & MASK60;
+    const frac28 = (norm60 >> 31n) & 0xFFFFFFFn;
+    const st = stIn | ((norm60 & 0x7FFFFFFFn) !== 0n ? 1 : 0);
+    return encodePosit32(big.sign, resScale, frac28, st);
+  }
+
+  function positSub(a, b) {
+    return positAdd(a, positNeg(b));
+  }
+
+  function positRk4Step(yN, h, k1, k2, k3, k4) {
+    const s1 = positAdd(k1, positMul(k2, POSIT_TWO));
+    const s2 = positAdd(positMul(k3, POSIT_TWO), k4);
+    const sumK = positAdd(s1, s2);
+    const hDiv6 = positMul(h, POSIT_INV6);
+    const deltaY = positMul(hDiv6, sumK);
+    return positAdd(yN, deltaY);
+  }
+
+  function quireFma(qVal, a, b) {
+    const da = decodePosit32(a);
+    const db = decodePosit32(b);
+    if (qVal === QUIRE_NAR || da.isNar || db.isNar) return QUIRE_NAR;
+    if (da.isZero || db.isZero) return qVal;
+
+    const pSign = da.sign ^ db.sign;
+    const pMant = BigInt(da.mant) * BigInt(db.mant);
+    const shiftAmt = da.scale + db.scale + 186;
+    const magQ = (shiftAmt >= 0)
+      ? ((pMant << BigInt(shiftAmt)) & MASK512)
+      : (pMant >> BigInt(-shiftAmt));
+    const signedTerm = pSign ? (((~magQ) + 1n) & MASK512) : magQ;
+    const sumQ = (qVal + signedTerm) & MASK512;
+
+    const qS = (qVal >> 511n) & 1n;
+    const tS = (signedTerm >> 511n) & 1n;
+    const sS = (sumQ >> 511n) & 1n;
+    const ovf = (qS === tS) && (sS !== qS);
+
+    if (ovf || sumQ === QUIRE_NAR) return QUIRE_NAR;
+    return sumQ;
+  }
+
+  function extractQuire(qVal) {
+    if (qVal === QUIRE_ZERO) return POSIT_ZERO;
+    if (qVal === QUIRE_NAR) return POSIT_NAR;
+    const qSign = Number((qVal >> 511n) & 1n);
+    const qAbs = qSign ? (((~qVal) + 1n) & MASK512) : qVal;
+    const msbPos = qAbs.toString(2).length - 1;
+    const qScale = msbPos - 240;
+    const qNorm = (qAbs << BigInt(510 - msbPos)) & MASK512;
+    const frac28 = (qNorm >> 482n) & 0xFFFFFFFn;
+    const inSticky = (qNorm & ((1n << 482n) - 1n)) !== 0n ? 1 : 0;
+    return encodePosit32(qSign, qScale, frac28, inSticky);
+  }
+
+  function positToNumber(p) {
+    const d = decodePosit32(p);
+    if (d.isZero) return 0;
+    if (d.isNar) return NaN;
+    const mag = (d.mant / 134217728) * Math.pow(2, d.scale);
+    return d.sign ? -mag : mag;
+  }
+
+  function formatPositNumber(p) {
+    const d = decodePosit32(p);
+    if (d.isZero) return "0";
+    if (d.isNar) return "NaR";
+    const val = positToNumber(p);
+    const abs = Math.abs(val);
+    if (abs >= 1e7 || (abs > 0 && abs < 1e-4)) {
+      return val.toExponential(6);
+    }
+    return Number(val.toPrecision(8)).toString();
+  }
+
+  // Exact decimal/scientific string -> Posit(32,2) via BigInt rational division
+  function decimalStringToPosit32(str) {
+    const s = str.trim();
+    if (/^(nan|nar)$/i.test(s)) return POSIT_NAR;
+    if (/^0x[0-9a-f_]+$/i.test(s)) return parseInt(s.replace(/_/g, ""), 16) >>> 0;
+    if (/^32'h[0-9a-f_]+$/i.test(s)) return parseInt(s.slice(4).replace(/_/g, ""), 16) >>> 0;
+
+    const m = s.match(/^([+-]?)(?:(\d+)(?:\.(\d*))?|\.(\d+))(?:[eE]([+-]?\d+))?$/);
+    if (!m) throw new Error("Littéral Posit invalide : " + str);
+
+    const sign = m[1] === "-" ? 1 : 0;
+    const intPart = m[2] || "0";
+    const fracPart = m[3] || m[4] || "";
+    const exp10 = m[5] ? parseInt(m[5], 10) : 0;
+
+    const digitsStr = intPart + fracPart;
+    if (/^0+$/.test(digitsStr)) return POSIT_ZERO;
+
+    let num = BigInt(digitsStr);
+    let den = 1n;
+    const netExp10 = exp10 - fracPart.length;
+    if (netExp10 >= 0) {
+      num *= 10n ** BigInt(netExp10);
+    } else {
+      den *= 10n ** BigInt(-netExp10);
+    }
+
+    // Scale = floor(log2(num / den))
+    let scale = (num.toString(2).length) - (den.toString(2).length);
+    let pow2;
+    if (scale >= 0) {
+      pow2 = 1n << BigInt(scale);
+      if (num < den * pow2) scale -= 1;
+    } else {
+      pow2 = 1n << BigInt(-scale);
+      if (num * pow2 < den) scale -= 1;
+    }
+
+    if (scale >= 120) return encodePosit32(sign, 120, 0n, 0);
+    if (scale <= -120) return encodePosit32(sign, -120, 0n, 0);
+
+    let sNum = num;
+    let sDen = den;
+    if (scale >= 0) sDen *= (1n << BigInt(scale));
+    else sNum *= (1n << BigInt(-scale));
+
+    // rem = (sNum / sDen) - 1  in [0, 1)
+    const remNum = sNum - sDen;
+    const shifted = remNum << 28n;
+    const q = shifted / sDen;
+    const r = shifted % sDen;
+    return encodePosit32(sign, scale, q, r !== 0n ? 1 : 0);
+  }
+
+  function evalExtension(extSubop, opA, opB, quireIn) {
+    switch (extSubop & 0x3F) {
+      case EXT_SUBOPS.EXT_KINETIC_E: {
+        const vSq = positMul(opB, opB);
+        const mV2 = positMul(opA, vSq);
+        return {
+          extResult: positMul(POSIT_HALF, mV2),
+          extRegWe: true,
+          extQuireWe: false,
+          extQuireNext: quireIn,
+          extIllegal: false
+        };
+      }
+      case EXT_SUBOPS.EXT_COMPOUND_STEP: {
+        const onePlusR = positAdd(POSIT_ONE, opB);
+        return {
+          extResult: positMul(opA, onePlusR),
+          extRegWe: true,
+          extQuireWe: false,
+          extQuireNext: quireIn,
+          extIllegal: false
+        };
+      }
+      case EXT_SUBOPS.EXT_CRYPTO_MIX: {
+        const xorAb = (opA ^ opB) >>> 0;
+        const rot = ((xorAb << 7) | (xorAb >>> 25)) >>> 0;
+        return {
+          extResult: rot,
+          extRegWe: true,
+          extQuireWe: false,
+          extQuireNext: quireIn,
+          extIllegal: false
+        };
+      }
+      default:
+        return {
+          extResult: POSIT_NAR,
+          extRegWe: false,
+          extQuireWe: false,
+          extQuireNext: quireIn,
+          extIllegal: true
+        };
+    }
+  }
+
+  function encodeInstrR(op, rd, rs1, rs2, funct) {
+    return (((op & 0x3F) << 26) | ((rd & 0xF) << 22) | ((rs1 & 0xF) << 18) | ((rs2 & 0xF) << 14) | (funct & 0x3FFF)) >>> 0;
+  }
+
+  function encodeInstrI(op, rd, imm16) {
+    return (((op & 0x3F) << 26) | ((rd & 0xF) << 22) | (imm16 & 0xFFFF)) >>> 0;
+  }
+
+  function parseReg(tok) {
+    const m = tok.trim().match(/^R(\d+)$/i);
+    if (!m) throw new Error("Registre invalide : " + tok);
+    const idx = parseInt(m[1], 10);
+    if (idx < 0 || idx > 15) throw new Error("Registre hors plage (R0..R15) : " + tok);
+    return idx;
+  }
+
+  function parseImm16(tok) {
+    const s = tok.trim();
+    const val = /^0x/i.test(s) ? parseInt(s, 16) : parseInt(s, 10);
+    if (Number.isNaN(val) || val < 0 || val > 0xFFFF) {
+      throw new Error("Immédiat 16-bit invalide : " + tok);
+    }
+    return val & 0xFFFF;
+  }
+
+  function parseExtSubop(tok) {
+    const t = tok.trim().toUpperCase();
+    if (t === "EXT_KINETIC_E" || t === "KINETIC_E") return 0;
+    if (t === "EXT_COMPOUND_STEP" || t === "COMPOUND_STEP") return 1;
+    if (t === "EXT_CRYPTO_MIX" || t === "CRYPTO_MIX") return 2;
+    const v = /^0x/i.test(t) ? parseInt(t, 16) : parseInt(t, 10);
+    if (Number.isNaN(v) || v < 0 || v > 63) throw new Error("Sub-opcode extension invalide : " + tok);
+    return v;
+  }
+
+  function assemble(source) {
+    const lines = source.split(/\r?\n/);
+    const program = [];
+    for (let lineIdx = 0; lineIdx < lines.length; lineIdx++) {
+      const noComment = lines[lineIdx].split(/(?:\/\/|;|#)/)[0].trim();
+      if (!noComment) continue;
+
+      const m = noComment.match(/^([A-Za-z_][A-Za-z0-9_]*)(?:\s+(.*))?$/);
+      if (!m) throw new Error(`Ligne ${lineIdx + 1} : syntaxe invalide "${noComment}"`);
+      const mnem = m[1].toUpperCase();
+      const args = m[2] ? m[2].split(",").map(s => s.trim()).filter(Boolean) : [];
+
+      const pushInst = (word, disasm) => {
+        program.push({ word: word >>> 0, disasm, srcLine: lineIdx + 1 });
+      };
+
+      try {
+        switch (mnem) {
+          case "NOP":
+            pushInst(encodeInstrR(OPCODES.OP_NOP, 0, 0, 0, 0), "NOP");
+            break;
+          case "HALT":
+            pushInst(encodeInstrR(OPCODES.OP_HALT, 0, 0, 0, 0), "HALT");
+            break;
+          case "REV_STEP":
+            pushInst(encodeInstrR(OPCODES.OP_REV_STEP, 0, 0, 0, 0), "REV_STEP");
+            break;
+          case "CLR_QUIRE":
+            pushInst(encodeInstrR(OPCODES.OP_CLR_QUIRE, 0, 0, 0, 0), "CLR_QUIRE");
+            break;
+          case "LUI_P": {
+            if (args.length !== 2) throw new Error("LUI_P attend 2 arguments (Rd, imm16)");
+            const rd = parseReg(args[0]);
+            const imm = parseImm16(args[1]);
+            pushInst(encodeInstrI(OPCODES.OP_LUI_P, rd, imm), `LUI_P R${rd}, 0x${imm.toString(16).toUpperCase().padStart(4, "0")}`);
+            break;
+          }
+          case "ORI_P": {
+            if (args.length !== 2) throw new Error("ORI_P attend 2 arguments (Rd, imm16)");
+            const rd = parseReg(args[0]);
+            const imm = parseImm16(args[1]);
+            pushInst(encodeInstrI(OPCODES.OP_ORI_P, rd, imm), `ORI_P R${rd}, 0x${imm.toString(16).toUpperCase().padStart(4, "0")}`);
+            break;
+          }
+          case "LOAD_P": {
+            if (args.length !== 2) throw new Error("LOAD_P attend 2 arguments (Rd, valeur)");
+            const rd = parseReg(args[0]);
+            const p32 = decimalStringToPosit32(args[1]);
+            const hi = (p32 >>> 16) & 0xFFFF;
+            const lo = p32 & 0xFFFF;
+            pushInst(encodeInstrI(OPCODES.OP_LUI_P, rd, hi), `LUI_P R${rd}, 0x${hi.toString(16).toUpperCase().padStart(4, "0")}  // ${args[1]}`);
+            if (lo !== 0) {
+              pushInst(encodeInstrI(OPCODES.OP_ORI_P, rd, lo), `ORI_P R${rd}, 0x${lo.toString(16).toUpperCase().padStart(4, "0")}`);
+            }
+            break;
+          }
+          case "ADD_P":
+          case "SUB_P":
+          case "MUL_P":
+          case "RK4_STEP": {
+            if (args.length !== 3) throw new Error(`${mnem} attend 3 arguments (Rd, Rs1, Rs2)`);
+            const rd = parseReg(args[0]), rs1 = parseReg(args[1]), rs2 = parseReg(args[2]);
+            pushInst(encodeInstrR(OPCODES["OP_" + mnem], rd, rs1, rs2, 0), `${mnem} R${rd}, R${rs1}, R${rs2}`);
+            break;
+          }
+          case "NEG_P": {
+            if (args.length !== 2) throw new Error("NEG_P attend 2 arguments (Rd, Rs1)");
+            const rd = parseReg(args[0]), rs1 = parseReg(args[1]);
+            pushInst(encodeInstrR(OPCODES.OP_NEG_P, rd, rs1, 0, 0), `NEG_P R${rd}, R${rs1}`);
+            break;
+          }
+          case "FMA_QUIRE": {
+            if (args.length !== 2) throw new Error("FMA_QUIRE attend 2 arguments (Rs1, Rs2)");
+            const rs1 = parseReg(args[0]), rs2 = parseReg(args[1]);
+            pushInst(encodeInstrR(OPCODES.OP_FMA_QUIRE, 0, rs1, rs2, 0), `FMA_QUIRE R${rs1}, R${rs2}`);
+            break;
+          }
+          case "EXTRACT_QUIRE": {
+            if (args.length !== 1) throw new Error("EXTRACT_QUIRE attend 1 argument (Rd)");
+            const rd = parseReg(args[0]);
+            pushInst(encodeInstrR(OPCODES.OP_EXTRACT_QUIRE, rd, 0, 0, 0), `EXTRACT_QUIRE R${rd}`);
+            break;
+          }
+          case "EXT_OP": {
+            if (args.length !== 4) throw new Error("EXT_OP attend 4 arguments (Rd, Rs1, Rs2, subop)");
+            const rd = parseReg(args[0]), rs1 = parseReg(args[1]), rs2 = parseReg(args[2]);
+            const sub = parseExtSubop(args[3]);
+            pushInst(encodeInstrR(OPCODES.OP_EXT_OP, rd, rs1, rs2, sub), `EXT_OP R${rd}, R${rs1}, R${rs2}, ${args[3]}`);
+            break;
+          }
+          default:
+            throw new Error(`Instruction inconnue : ${mnem}`);
+        }
+      } catch (err) {
+        throw new Error(`Ligne ${lineIdx + 1} : ${err.message}`);
+      }
+    }
+    return program;
+  }
+
+  class QuireR1Core {
+    constructor() {
+      this.program = [];
+      this.reset();
+    }
+
+    loadProgram(program) {
+      this.program = Array.isArray(program) ? program : [];
+      this.reset();
+    }
+
+    reset() {
+      this.regs = new Uint32Array(16);
+      this.quire = QUIRE_ZERO;
+      this.pc = 0;
+      this.cycleCount = 0;
+      this.halted = false;
+      this.narFlag = false;
+      this.zeroFlag = false;
+      this.extIllegal = false;
+      this.lastDeltaXor = 0;
+      this.lastChangedReg = -1;
+      this.lastDirection = "IDLE";
+
+      // Rolling 64-deep XOR-delta reversible stacks (matching RTL)
+      this.histStack = [];
+      this.qHistStack = [];
+    }
+
+    get quireDirty() {
+      return this.quire !== QUIRE_ZERO;
+    }
+
+    get canReverse() {
+      return this.histStack.length > 0;
+    }
+
+    get histCount() {
+      return this.histStack.length;
+    }
+
+    get quirePositPreview() {
+      return extractQuire(this.quire);
+    }
+
+    currentInstr() {
+      if (this.pc < this.program.length) return this.program[this.pc].word >>> 0;
+      return 0; // OP_NOP
+    }
+
+    step(revMode = false) {
+      const instr = this.currentInstr();
+      const opcode = (instr >>> 26) & 0x3F;
+      const rd = (instr >>> 22) & 0xF;
+      const rs1 = (instr >>> 18) & 0xF;
+      const rs2 = (instr >>> 14) & 0xF;
+      const extSubop = instr & 0x3F;
+      const imm16 = instr & 0xFFFF;
+
+      const doRev = Boolean(revMode) || (opcode === OPCODES.OP_REV_STEP);
+
+      if (doRev) {
+        if (!this.canReverse) return false;
+        const frame = this.histStack.pop();
+        let restoredReg = -1;
+        if (frame.regWe) {
+          const prevVal = (this.regs[frame.rd] ^ frame.rdDelta) >>> 0;
+          this.regs[frame.rd] = prevVal;
+          restoredReg = frame.rd;
+        }
+        if (frame.quireMod && this.qHistStack.length > 0) {
+          const qDelta = this.qHistStack.pop();
+          this.quire = (this.quire ^ qDelta) & MASK512;
+        }
+        this.pc = frame.prevPc;
+        this.cycleCount -= 1;
+        this.halted = Boolean((frame.prevFlags >> 3) & 1);
+        this.narFlag = Boolean((frame.prevFlags >> 2) & 1);
+        this.zeroFlag = Boolean((frame.prevFlags >> 1) & 1);
+        this.extIllegal = false;
+        this.lastDeltaXor = frame.regWe ? (frame.rdDelta >>> 0) : 0;
+        this.lastChangedReg = restoredReg;
+        this.lastDirection = "REV";
+        return true;
+      }
+
+      if (this.halted) return false;
+
+      const opA = this.regs[rs1] >>> 0;
+      const opB = this.regs[rs2] >>> 0;
+      const rdOld = this.regs[rd] >>> 0;
+
+      const ext = (opcode === OPCODES.OP_EXT_OP)
+        ? evalExtension(extSubop, opA, opB, this.quire)
+        : { extResult: 0, extRegWe: false, extQuireWe: false, extQuireNext: this.quire, extIllegal: false };
+
+      this.extIllegal = ext.extIllegal;
+
+      let fwdRegWe = false;
+      let fwdResult = 0;
+
+      switch (opcode) {
+        case OPCODES.OP_LUI_P:
+          fwdResult = ((imm16 << 16) >>> 0);
+          fwdRegWe = true;
+          break;
+        case OPCODES.OP_ORI_P:
+          fwdResult = (rdOld | imm16) >>> 0;
+          fwdRegWe = true;
+          break;
+        case OPCODES.OP_ADD_P:
+          fwdResult = positAdd(opA, opB);
+          fwdRegWe = true;
+          break;
+        case OPCODES.OP_SUB_P:
+          fwdResult = positSub(opA, opB);
+          fwdRegWe = true;
+          break;
+        case OPCODES.OP_MUL_P:
+          fwdResult = positMul(opA, opB);
+          fwdRegWe = true;
+          break;
+        case OPCODES.OP_NEG_P:
+          fwdResult = positNeg(opA);
+          fwdRegWe = true;
+          break;
+        case OPCODES.OP_EXTRACT_QUIRE:
+          fwdResult = extractQuire(this.quire);
+          fwdRegWe = true;
+          break;
+        case OPCODES.OP_RK4_STEP: {
+          const k1 = this.regs[rs1] >>> 0;
+          const k2 = this.regs[(rs1 + 1) & 0xF] >>> 0;
+          const k3 = this.regs[(rs1 + 2) & 0xF] >>> 0;
+          const k4 = this.regs[(rs1 + 3) & 0xF] >>> 0;
+          fwdResult = positRk4Step(rdOld, opB, k1, k2, k3, k4);
+          fwdRegWe = true;
+          break;
+        }
+        case OPCODES.OP_EXT_OP:
+          fwdResult = ext.extResult >>> 0;
+          fwdRegWe = ext.extRegWe;
+          break;
+        default:
+          fwdRegWe = false;
+          fwdResult = 0;
+          break;
+      }
+
+      let qOp = 0;
+      let qNext = this.quire;
+      if (opcode === OPCODES.OP_FMA_QUIRE) {
+        qOp = 1;
+        qNext = quireFma(this.quire, opA, opB);
+      } else if (opcode === OPCODES.OP_CLR_QUIRE) {
+        qOp = 2;
+        qNext = QUIRE_ZERO;
+      } else if (opcode === OPCODES.OP_EXT_OP && ext.extQuireWe) {
+        qOp = 3;
+        qNext = ext.extQuireNext & MASK512;
+      }
+
+      const quireMod = qOp !== 0;
+      const flagsCurr =
+        ((this.halted ? 1 : 0) << 3) |
+        ((this.narFlag ? 1 : 0) << 2) |
+        ((this.zeroFlag ? 1 : 0) << 1) |
+        (this.quireDirty ? 1 : 0);
+
+      const fwdDelta = fwdRegWe ? ((rdOld ^ fwdResult) >>> 0) : 0;
+
+      if (this.histStack.length >= HIST_DEPTH) {
+        const evicted = this.histStack.shift();
+        if (evicted.quireMod && this.qHistStack.length > 0) {
+          this.qHistStack.shift();
+        }
+      }
+
+      this.histStack.push({
+        regWe: fwdRegWe,
+        rd,
+        rdDelta: fwdDelta,
+        quireMod,
+        prevPc: this.pc,
+        prevFlags: flagsCurr
+      });
+
+      if (quireMod) {
+        this.qHistStack.push((this.quire ^ qNext) & MASK512);
+        this.quire = qNext;
+      }
+
+      this.cycleCount += 1;
+      if (fwdRegWe) {
+        this.regs[rd] = fwdResult >>> 0;
+        this.narFlag = (fwdResult === POSIT_NAR);
+        this.zeroFlag = (fwdResult === POSIT_ZERO);
+        this.lastChangedReg = rd;
+      } else {
+        this.lastChangedReg = -1;
+        if (opcode === OPCODES.OP_FMA_QUIRE) {
+          this.narFlag = (this.quire === QUIRE_NAR) || (opA === POSIT_NAR) || (opB === POSIT_NAR);
+        } else if (opcode === OPCODES.OP_CLR_QUIRE) {
+          this.narFlag = false;
+        }
+      }
+
+      if (opcode === OPCODES.OP_HALT) {
+        this.halted = true;
+      } else {
+        this.pc = (this.pc + 1) & 0xFFFF;
+      }
+
+      this.lastDeltaXor = fwdDelta;
+      this.lastDirection = this.halted ? "HALT" : "FWD";
+      return true;
+    }
+
+    getQuireWordsHex() {
+      const words = [];
+      for (let w = 15; w >= 0; w--) {
+        const val = Number((this.quire >> BigInt(w * 32)) & MASK32) >>> 0;
+        words.push({
+          wordIdx: w,
+          msb: w * 32 + 31,
+          lsb: w * 32,
+          val,
+          hex: "0x" + val.toString(16).toUpperCase().padStart(8, "0")
+        });
+      }
+      return words;
+    }
+  }
+
+  const PRESETS = {
+    cancellation: [
+      "// Test 1 : Annulation extrême (1e20 + 1 + 1e-20 - 1e20 - 1)",
+      "// IEEE Float32 perd 1.0 et 1e-20 => résultat faux 0.0",
+      "// QUIRE-R1 accumule sans arrondi sur 512 bits et retrouve 1e-20 !",
+      "LOAD_P R10, 1.0",
+      "LOAD_P R1, 1e20",
+      "LOAD_P R2, 1.0",
+      "LOAD_P R3, 1e-20",
+      "LOAD_P R4, -1e20",
+      "LOAD_P R5, -1.0",
+      "// Somme Posit32 standard (perte immédiate de +1.0) :",
+      "ADD_P R6, R1, R2",
+      "ADD_P R6, R6, R4",
+      "// Somme exacte via Quire 512-bit :",
+      "CLR_QUIRE",
+      "FMA_QUIRE R1, R10",
+      "FMA_QUIRE R2, R10",
+      "FMA_QUIRE R3, R10",
+      "FMA_QUIRE R4, R10",
+      "EXTRACT_QUIRE R7",
+      "FMA_QUIRE R5, R10",
+      "EXTRACT_QUIRE R8",
+      "HALT"
+    ].join("\n"),
+
+    rk4: [
+      "// Test 2 : Intégration Runge-Kutta 4 (y' = -y, y0 = 1.0, h = 0.25)",
+      "// Solution exacte : exp(-0.25) = 0.7788007831",
+      "LOAD_P R0, 1.0",
+      "LOAD_P R11, 0.25",
+      "LOAD_P R12, 0.125",
+      "NEG_P R1, R0",
+      "MUL_P R13, R12, R1",
+      "ADD_P R13, R0, R13",
+      "NEG_P R2, R13",
+      "MUL_P R13, R12, R2",
+      "ADD_P R13, R0, R13",
+      "NEG_P R3, R13",
+      "MUL_P R13, R11, R3",
+      "ADD_P R13, R0, R13",
+      "NEG_P R4, R13",
+      "// RK4_STEP R0, R1, R11 (y=R0, k1..k4=R1..R4, h=R11)",
+      "RK4_STEP R0, R1, R11",
+      "HALT"
+    ].join("\n"),
+
+    extensions: [
+      "// Test 3 : Slot d'Extension ISA Modulaire (isa_extension_slot.sv)",
+      "// 1) Physique : Ek = 0.5 * m * v^2 (m=4.0, v=3.0 => 18.0)",
+      "LOAD_P R1, 4.0",
+      "LOAD_P R2, 3.0",
+      "EXT_OP R9, R1, R2, EXT_KINETIC_E",
+      "// 2) Finance : P' = P * (1 + r) (P=1000, r=0.05 => 1050.0)",
+      "LOAD_P R1, 1000.0",
+      "LOAD_P R2, 0.05",
+      "EXT_OP R10, R1, R2, EXT_COMPOUND_STEP",
+      "// 3) Cryptographie : Mixage ARX bijectif ROTL32(a ^ b, 7)",
+      "LOAD_P R1, 0x12345678",
+      "LOAD_P R2, 0xA5A55A5A",
+      "EXT_OP R14, R1, R2, EXT_CRYPTO_MIX",
+      "HALT"
+    ].join("\n"),
+
+    reversible: [
+      "// Test 4 : Démonstration d'Exécution Réversible (REV_STEP)",
+      "// Exécutez RUN, observez CLR_QUIRE effacer le Quire, puis cliquez REV_RUN !",
+      "LOAD_P R1, 2.5",
+      "LOAD_P R2, 4.0",
+      "LOAD_P R3, 0.125",
+      "LOAD_P R4, 8.0",
+      "LOAD_P R5, -11.0",
+      "LOAD_P R6, 1.0",
+      "CLR_QUIRE",
+      "FMA_QUIRE R1, R2",
+      "FMA_QUIRE R3, R4",
+      "EXTRACT_QUIRE R7",
+      "FMA_QUIRE R5, R6",
+      "EXTRACT_QUIRE R8",
+      "// Effacement destructif du Quire (pourtant 100% réversible via Δ XOR !)",
+      "CLR_QUIRE",
+      "LUI_P R7, 0xDEAD",
+      "ORI_P R7, 0xBEEF",
+      "HALT"
+    ].join("\n")
+  };
+
+  const api = {
+    OPCODES,
+    EXT_SUBOPS,
+    POSIT_ZERO,
+    POSIT_NAR,
+    POSIT_ONE,
+    POSIT_TWO,
+    POSIT_HALF,
+    POSIT_INV6,
+    POSIT_MAXPOS,
+    POSIT_MINPOS,
+    QUIRE_ZERO,
+    QUIRE_NAR,
+    HIST_DEPTH,
+    positNeg,
+    decodePosit32,
+    encodePosit32,
+    positMul,
+    positAdd,
+    positSub,
+    positRk4Step,
+    quireFma,
+    extractQuire,
+    positToNumber,
+    formatPositNumber,
+    decimalStringToPosit32,
+    evalExtension,
+    assemble,
+    QuireR1Core,
+    PRESETS
+  };
+
+  root.QuireR1Engine = api;
+  if (typeof module !== "undefined" && module.exports) {
+    module.exports = api;
+  }
+})(typeof globalThis !== "undefined" ? globalThis : this);
+</script>
+
+<!-- =========================================================================
+     UI CONTROLLER (Pure DOM bindings over QuireR1Engine)
+     ========================================================================= -->
+<script id="quire-r1-ui">
+(function () {
+  "use strict";
+
+  const E = window.QuireR1Engine;
+  const core = new E.QuireR1Core();
+
+  const elEditor   = document.getElementById("asm-editor");
+  const elAsmErr   = document.getElementById("asm-error");
+  const elPcList   = document.getElementById("pc-list");
+  const elProgCnt  = document.getElementById("prog-count");
+  const elRegBody  = document.getElementById("reg-tbody");
+  const elBitsView = document.getElementById("quire-bits-view");
+  const elHexView  = document.getElementById("quire-hex-view");
+  const elHistList = document.getElementById("hist-list");
+  const elHistBdg  = document.getElementById("hist-badge");
+
+  const elCycle    = document.getElementById("tel-cycle");
+  const elPc       = document.getElementById("tel-pc");
+  const elDirPill  = document.getElementById("tel-dir-pill");
+  const elDir      = document.getElementById("tel-dir");
+  const elHist     = document.getElementById("tel-hist");
+  const elDelta    = document.getElementById("tel-delta");
+
+  const elFlgHalt  = document.getElementById("flg-halt");
+  const elFlgNar   = document.getElementById("flg-nar");
+  const elFlgZero  = document.getElementById("flg-zero");
+  const elFlgQDir  = document.getElementById("flg-qdirty");
+
+  const elExtHex   = document.getElementById("q-extract-hex");
+  const elExtDec   = document.getElementById("q-extract-dec");
+  const elCmpF32   = document.getElementById("cmp-f32");
+  const elCmpQuire = document.getElementById("cmp-quire");
+
+  const btnStep    = document.getElementById("btn-step");
+  const btnRun     = document.getElementById("btn-run");
+  const btnRevStep = document.getElementById("btn-rev-step");
+  const btnRevRun  = document.getElementById("btn-rev-run");
+  const btnReset   = document.getElementById("btn-reset");
+  const btnAsm     = document.getElementById("btn-assemble");
+  const speedRange = document.getElementById("speed-range");
+  const speedVal   = document.getElementById("speed-val");
+
+  let timerId = null;
+  let timerDir = null;
+  let activeQView = "bits";
+  let qBitEls = new Array(512);
+  let prevQuireWords = new Array(16).fill(0);
+
+  function hex32(n) {
+    return "0x" + (n >>> 0).toString(16).toUpperCase().padStart(8, "0");
+  }
+
+  // Build static 512-LED Quire matrix once for smooth 60fps updates
+  function initQuireMatrixDOM() {
+    elBitsView.innerHTML = "";
+    for (let row = 0; row < 16; row++) {
+      const msb = 511 - row * 32;
+      const lsb = msb - 31;
+      const rowEl = document.createElement("div");
+      rowEl.className = "q-row";
+
+      const lbl = document.createElement("span");
+      lbl.className = "q-row-lbl";
+      lbl.textContent = `[${msb}:${lsb}]`;
+      rowEl.appendChild(lbl);
+
+      const grid = document.createElement("div");
+      grid.className = "q-bits";
+
+      for (let c = 0; c < 32; c++) {
+        const bitIdx = msb - c;
+        const led = document.createElement("div");
+        let zone = "zone-frac";
+        if (bitIdx === 511) zone = "zone-sign";
+        else if (bitIdx >= 481) zone = "zone-carry";
+        else if (bitIdx >= 240) zone = "zone-int";
+
+        led.className = `q-bit ${zone}` + (bitIdx === 240 ? " bp-int0" : "");
+        const pow = bitIdx - 240;
+        led.title = `Bit [${bitIdx}] · Poids = 2^(${pow})`;
+        qBitEls[bitIdx] = led;
+        grid.appendChild(led);
+      }
+
+      rowEl.appendChild(grid);
+      elBitsView.appendChild(rowEl);
+    }
+  }
+
+  function renderPositFields(p) {
+    const d = E.decodePosit32(p);
+    if (d.isZero) return `<span class="pb-z">0 [Zéro exact]</span>`;
+    if (d.isNar)  return `<span class="pb-s">1</span> <span class="pb-z">[NaR]</span>`;
+    const bin = (p >>> 0).toString(2).padStart(32, "0");
+    const sBit = bin[0];
+    const rEnd = Math.min(32, 1 + d.regimeBits);
+    const rBits = bin.slice(1, rEnd);
+    const eEnd = Math.min(32, rEnd + 2);
+    const eBits = bin.slice(rEnd, eEnd);
+    const fBits = bin.slice(eEnd);
+    return (
+      `<span class="pb-s">${sBit}</span>` +
+      `|<span class="pb-r">${rBits}</span>` +
+      (eBits ? `|<span class="pb-e">${eBits}</span>` : "") +
+      (fBits ? `|<span class="pb-f">${fBits.slice(0, 12)}${fBits.length > 12 ? "…" : ""}</span>` : "")
+    );
+  }
+
+  function updateFloat32Benchmark() {
+    // IEEE 754 Float32 demonstration mirroring Preset 1
+    const f = Math.fround;
+    const f1e20 = f(1e20);
+    const f1 = f(1.0);
+    const f1e_20 = f(1e-20);
+    const fNeg1e20 = f(-1e20);
+    const fNeg1 = f(-1.0);
+    const fMid = f(f(f(f1e20 + f1) + f1e_20) + fNeg1e20);
+    const fFinal = f(fMid + fNeg1);
+    elCmpF32.textContent = `mid=${fMid} (≠1) | final=${fFinal} (≠1e-20)`;
+    const qPos = core.quirePositPreview;
+    elCmpQuire.textContent = `${hex32(qPos)} (${E.formatPositNumber(qPos)})`;
+  }
+
+  function renderState() {
+    elCycle.textContent = String(core.cycleCount);
+    elPc.textContent = "0x" + core.pc.toString(16).toUpperCase().padStart(4, "0");
+    elHist.textContent = `${core.histCount}/${E.HIST_DEPTH}`;
+    elDelta.textContent = hex32(core.lastDeltaXor);
+
+    elDir.textContent = core.lastDirection;
+    elDirPill.className = "pill";
+    if (core.halted) elDirPill.classList.add("dir-halt");
+    else if (core.lastDirection === "REV") elDirPill.classList.add("dir-rev");
+    else if (core.lastDirection === "FWD") elDirPill.classList.add("dir-fwd");
+
+    elFlgHalt.classList.toggle("on", core.halted);
+    elFlgNar.classList.toggle("on", core.narFlag);
+    elFlgZero.classList.toggle("on", core.zeroFlag);
+    elFlgQDir.classList.toggle("on", core.quireDirty);
+
+    // PC Disassembly highlight
+    const rows = elPcList.children;
+    for (let i = 0; i < rows.length; i++) {
+      const row = rows[i];
+      row.className = "pc-row";
+      const marker = row.children[0];
+      marker.textContent = " ";
+      if (i === core.pc) {
+        if (core.halted) {
+          row.classList.add("active-halt");
+          marker.textContent = "■";
+        } else if (core.lastDirection === "REV") {
+          row.classList.add("active-rev");
+          marker.textContent = "◀";
+        } else {
+          row.classList.add("active-fwd");
+          marker.textContent = "▶";
+        }
+        row.scrollIntoView({ block: "nearest" });
+      }
+    }
+
+    // Registers R0..R15
+    let regHtml = "";
+    for (let r = 0; r < 16; r++) {
+      const val = core.regs[r] >>> 0;
+      let rowCls = "reg-row";
+      if (r === core.lastChangedReg) {
+        rowCls += (core.lastDirection === "REV") ? " chg-rev" : " chg-fwd";
+      }
+      regHtml += `
+        <tr class="${rowCls}">
+          <td class="reg-name">R${r}</td>
+          <td class="reg-hex">${hex32(val)}</td>
+          <td class="posit-bits">${renderPositFields(val)}</td>
+          <td class="reg-dec" title="${E.positToNumber(val)}">${E.formatPositNumber(val)}</td>
+        </tr>`;
+    }
+    elRegBody.innerHTML = regHtml;
+
+    // Quire Extracted Preview & Benchmarks
+    const qPos = core.quirePositPreview;
+    elExtHex.textContent = hex32(qPos);
+    elExtDec.textContent = E.formatPositNumber(qPos);
+    updateFloat32Benchmark();
+
+    // Update 512 LEDs
+    const q = core.quire;
+    for (let b = 0; b < 512; b++) {
+      const bitOn = ((q >> BigInt(b)) & 1n) === 1n;
+      qBitEls[b].classList.toggle("on", bitOn);
+    }
+
+    // Update 16 Hex words
+    const words = core.getQuireWordsHex();
+    let hexHtml = "";
+    for (let i = 0; i < words.length; i++) {
+      const w = words[i];
+      const nz = w.val !== 0;
+      hexHtml += `
+        <div class="q-word ${nz ? "nz" : ""}">
+          <span class="q-word-idx">W${w.wordIdx.toString().padStart(2, "0")} [${w.msb}:${w.lsb}]</span>
+          <span class="q-word-val">${w.hex}</span>
+        </div>`;
+      prevQuireWords[i] = w.val;
+    }
+    elHexView.innerHTML = hexHtml;
+
+    // Reversible History Stack
+    elHistBdg.textContent = `${core.histCount} / ${E.HIST_DEPTH} frames`;
+    let histHtml = `
+      <div class="hist-row head">
+        <span>#</span><span>PC</span><span>Rd</span><span>ΔRd XOR</span><span>Quire</span><span>Flags</span>
+      </div>`;
+    for (let idx = core.histStack.length - 1; idx >= 0; idx--) {
+      const f = core.histStack[idx];
+      const isTop = idx === core.histStack.length - 1;
+      histHtml += `
+        <div class="hist-row ${isTop ? "top-frame" : ""}">
+          <span>${idx + 1}</span>
+          <span>0x${f.prevPc.toString(16).toUpperCase().padStart(2, "0")}</span>
+          <span>${f.regWe ? "R" + f.rd : "—"}</span>
+          <span style="color:var(--amber)">${hex32(f.rdDelta)}</span>
+          <span style="color:${f.quireMod ? "var(--emerald)" : "var(--text-muted)"}">${f.quireMod ? "ΔQ" : "—"}</span>
+          <span>0b${f.prevFlags.toString(2).padStart(4, "0")}</span>
+        </div>`;
+    }
+    elHistList.innerHTML = histHtml;
+
+    // Transport Button States
+    btnStep.disabled = core.halted;
+    btnRevStep.disabled = !core.canReverse;
+    btnRevRun.disabled = !core.canReverse;
+  }
+
+  function renderProgramList() {
+    elPcList.innerHTML = "";
+    elProgCnt.textContent = `${core.program.length} instructions`;
+    for (let i = 0; i < core.program.length; i++) {
+      const inst = core.program[i];
+      const row = document.createElement("div");
+      row.className = "pc-row";
+      row.innerHTML =
+        `<span> </span>` +
+        `<span class="pc-addr">${i.toString().padStart(3, "0")}</span>` +
+        `<span class="pc-hex">${hex32(inst.word)}</span>` +
+        `<span class="pc-asm">${inst.disasm}</span>`;
+      elPcList.appendChild(row);
+    }
+  }
+
+  function stopAutoRun() {
+    if (timerId !== null) {
+      clearInterval(timerId);
+      timerId = null;
+    }
+    timerDir = null;
+    btnRun.textContent = "RUN ▶▶";
+    btnRevRun.textContent = "◀◀ REV_RUN";
+  }
+
+  function startAutoRun(dir) {
+    if (timerId !== null && timerDir === dir) {
+      stopAutoRun();
+      return;
+    }
+    stopAutoRun();
+    timerDir = dir;
+    if (dir === "fwd") btnRun.textContent = "PAUSE ⏸";
+    else btnRevRun.textContent = "PAUSE ⏸";
+
+    const delay = parseInt(speedRange.value, 10) || 160;
+    timerId = setInterval(() => {
+      const ok = core.step(dir === "rev");
+      renderState();
+      if (!ok || (dir === "fwd" && core.halted) || (dir === "rev" && !core.canReverse)) {
+        stopAutoRun();
+      }
+    }, delay);
+  }
+
+  function compileEditor() {
+    stopAutoRun();
+    try {
+      const prog = E.assemble(elEditor.value);
+      elAsmErr.style.display = "none";
+      core.loadProgram(prog);
+      renderProgramList();
+      renderState();
+    } catch (err) {
+      elAsmErr.textContent = err.message;
+      elAsmErr.style.display = "block";
+    }
+  }
+
+  // Event Listeners
+  btnStep.addEventListener("click", () => {
+    stopAutoRun();
+    core.step(false);
+    renderState();
+  });
+
+  btnRevStep.addEventListener("click", () => {
+    stopAutoRun();
+    core.step(true);
+    renderState();
+  });
+
+  btnRun.addEventListener("click", () => startAutoRun("fwd"));
+  btnRevRun.addEventListener("click", () => startAutoRun("rev"));
+
+  btnReset.addEventListener("click", () => {
+    stopAutoRun();
+    core.reset();
+    renderState();
+  });
+
+  btnAsm.addEventListener("click", compileEditor);
+
+  speedRange.addEventListener("input", () => {
+    speedVal.textContent = speedRange.value + "ms";
+    if (timerId !== null) {
+      const d = timerDir;
+      stopAutoRun();
+      startAutoRun(d);
+    }
+  });
+
+  document.querySelectorAll(".preset-btn").forEach(btn => {
+    btn.addEventListener("click", () => {
+      document.querySelectorAll(".preset-btn").forEach(b => b.classList.remove("active"));
+      btn.classList.add("active");
+      elEditor.value = E.PRESETS[btn.dataset.preset];
+      compileEditor();
+    });
+  });
+
+  document.querySelectorAll(".tab-btn").forEach(btn => {
+    btn.addEventListener("click", () => {
+      document.querySelectorAll(".tab-btn").forEach(b => b.classList.remove("active"));
+      btn.classList.add("active");
+      activeQView = btn.dataset.qview;
+      elBitsView.style.display = activeQView === "bits" ? "flex" : "none";
+      elHexView.style.display = activeQView === "hex" ? "grid" : "none";
+    });
+  });
+
+  // Initialize Emulator
+  initQuireMatrixDOM();
+  elEditor.value = E.PRESETS.cancellation;
+  compileEditor();
+})();
+</script>
+</body>
+</html>
