@@ -1,0 +1,20 @@
+[build-system]
+requires = ["setuptools>=61.0"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "quire-r1"
+version = "1.0.0"
+description = "QUIRE-R1 Core: Posit(32,2), 512-bit Exact Quire, and Reversible Co-Processor Runtime"
+readme = "README.md"
+requires-python = ">=3.8"
+authors = [
+    { name = "#halifaabdourahmane93" }
+]
+dependencies = []
+
+[project.scripts]
+quire-r1 = "runtime.quire_r1_cli:main"
+
+[tool.setuptools]
+packages = ["quire_r1", "runtime"]

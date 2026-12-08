@@ -54,7 +54,21 @@ Instead of snapshotting the entire architectural register file on every clock cy
 ```text
 quire-r1-core/
 ├── index.html                 # Root GitHub Pages copy of the standalone web emulator
-├── README.md                  # Technical documentation & extension guide
+├── install.sh                 # Local Linux / Chromebook / Termux / iSH installer
+├── Makefile                   # Targets: install, uninstall, test, demo, benchmark, repl
+├── pyproject.toml             # Python package metadata (`quire-r1`)
+├── README.md                  # Technical documentation & installation guide
+├── quire_r1/                  # Public Python import wrapper (`from quire_r1 import QuireCoProcessor`)
+│   ├── __init__.py
+│   └── __main__.py
+├── runtime/                   # Native pure-Python co-processor runtime & CLI (0 external deps)
+│   ├── __init__.py
+│   ├── quire_r1_engine.py     # Bit-exact Posit(32,2), 512-bit Quire, RK4, EXT_OP, REV_STEP
+│   ├── quire_r1_cli.py        # CLI (`run`, `exec`, `benchmark`, `repl`)
+│   └── install_mobile.py      # Pure-Python installer for Android & iPhone shells
+├── examples/                  # Sample .qasm workloads
+│   ├── catastrophic_cancellation.qasm
+│   └── rk4_harmonic.qasm
 ├── rtl/
 │   ├── posit32_pkg.sv         # Posit(32,2) types, opcodes, RNE encode/decode, RK4
 │   ├── quire_accumulator.sv   # Exact 512-bit Quire + 64-deep XOR-delta stack
@@ -149,3 +163,79 @@ vvp sim.vvp
 Both `index.html` (at the repository root) and `web/index.html` contain the identical, zero-dependency, build-free cycle-accurate simulator:
 - **Local preview**: open `index.html` (or `web/index.html`) directly in any modern browser, or run `python3 -m http.server 8080`.
 - **GitHub Pages**: push this repository to GitHub and enable **Settings → Pages → Deploy from a branch** targeting the root (`/`), which serves `index.html` immediately with no build step.
+
+---
+
+## 7. Local Linux Installation & CLI Usage
+
+The `runtime/` and `quire_r1/` packages provide a pure-Python, zero-dependency native runtime with **bit-for-bit parity** against `rtl/quire_r1_top.sv` and `web/index.html`. Because it requires no C compiler or external pip dependencies, it runs identically on **Linux / Chromebook Crostini**, **Android**, and **iPhone**.
+
+### Linux / Chromebook Installation
+```bash
+cd quire-r1-core
+make install        # or: chmod +x install.sh && ./install.sh
+```
+This:
+1. Installs the executable `quire-r1` CLI into `~/.local/bin/quire-r1` (ready to invoke from any directory).
+2. Registers the `quire_r1` Python package into user site-packages (`quire_r1.pth`, PEP 668 compatible on Debian/Ubuntu/Chromebook) or via `pip install -e .` when inside an active virtualenv.
+
+*(If `~/.local/bin` is not already in your `$PATH`, add `export PATH="$HOME/.local/bin:$PATH"` to `~/.bashrc`.)*
+
+### CLI Commands
+```bash
+# Run an assembly workload with full bit-exact REV_STEP rewind verification
+quire-r1 run examples/catastrophic_cancellation.qasm --rewind
+quire-r1 run examples/rk4_harmonic.qasm --trace --rewind
+
+# Execute inline instructions directly from any working directory
+quire-r1 exec "LOAD_P R1, 4.0 && LOAD_P R2, 3.0 && EXT_OP R9, R1, R2, EXT_KINETIC_E"
+
+# Benchmark IEEE 754 Float32 / Float64 vs QUIRE-R1 Posit(32,2) + 512-bit Quire
+quire-r1 benchmark
+
+# Launch the interactive hardware shell (supports live instructions + regs/quire/rev/hist)
+quire-r1 repl
+```
+
+### Python Library Usage
+From any directory on the system:
+```python
+from quire_r1 import QuireCoProcessor, posit_add
+
+core = QuireCoProcessor()
+core.fma(1e20, 1.0)
+core.fma(1.0, 1.0)
+core.fma(1e-20, 1.0)
+core.fma(-1e20, 1.0)
+core.fma(-1.0, 1.0)
+
+print(f"Exact Quire extract: 0x{core.extract_quire_raw():08X} ({core.extract_quire():.6e})")
+
+# Reverse the last Quire update bit-for-bit
+core.rev_step()
+print(f"After REV_STEP:      0x{core.extract_quire_raw():08X} ({core.extract_quire()})")
+
+# Attach a custom runtime extension on EXT_OP sub-opcode 0x03
+core.register_extension(0x03, lambda a, b, q: posit_add(a, b))
+```
+
+### Smartphone Installation (Android & iPhone)
+- **Android (Termux)**:
+  ```bash
+  pkg install python git
+  git clone https://github.com/halifaabdourahmane93-wq/quire-r1-core.git
+  cd quire-r1-core && ./install.sh
+  quire-r1 benchmark
+  ```
+- **Android (Pydroid 3)** & **iPhone / iPad (a-Shell / Pythonista)**:
+  Run the pure-Python mobile installer (no `bash` required):
+  ```bash
+  python3 runtime/install_mobile.py
+  quire-r1 benchmark      # (on a-Shell, installed into ~/Documents/bin/quire-r1)
+  ```
+- **iPhone (iSH Alpine Linux)**:
+  ```bash
+  apk add python3 bash git && cd quire-r1-core && ./install.sh
+  ```
+- **iPhone Safari / Android Chrome (Zero-Install GUI)**:
+  Open the GitHub Pages deployment of `index.html` directly in your mobile browser for the full interactive register and 512-LED Quire visualizer.
